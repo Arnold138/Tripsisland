@@ -54,7 +54,7 @@ export default function CaptureCard({ capture, onChange }: { capture: Capture; o
           <p className="sub" style={{ margin: 0 }}>{site ?? 'Ce site'} ne laisse pas lire ce post. Ajoute une capture d’écran où l’on voit le nom ou la légende.</p>
           <div className="row">
             <button className="pill" disabled={busy} onClick={() => run(() => save({ status: 'done' }))}>Ignorer</button>
-            <CaptureButton className="pill dark" label={busy ? 'Lecture…' : 'Choisir la capture'} disabled={busy} onPick={(f) => run(async () => {
+            <CaptureButton className="pill dark" label={busy ? 'Lecture…' : 'Capture'} disabled={busy} onPick={(f) => run(async () => {
               const r = await analyze({ tripId: capture.trip_id, image: f, captureId: capture.id });
               if (r.error || !r.capture) setErr(r.error ?? 'Analyse impossible, réessaie.'); else onChange(r.capture);
             })} />
