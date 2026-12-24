@@ -264,3 +264,27 @@ button { cursor: pointer; }
 .day[aria-pressed='true'] .day-city { color: #CFCDC6; }
 .input.area { min-height: 84px; padding: 12px 16px; resize: vertical; font-family: var(--sans); line-height: 1.4; }
 .days .day { height: auto; min-height: 66px; min-width: 56px; padding: 6px 4px; }
+
+/* v0.9 : lieux depuis un lien ou une capture */
+.capture { background: var(--surface); border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 12px; border: 1.5px solid var(--chip); }
+.capture-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.capture-head a, .source-link { display: inline-flex; align-items: center; min-height: 44px; margin: -8px 0; color: var(--ink); font-size: 13px; font-weight: 600; text-decoration: none; }
+.found { background: var(--bg); border-radius: 18px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.found-top { display: flex; align-items: center; gap: 8px; }
+.found .tag { background: var(--surface); }
+.found > b { font-size: 18px; letter-spacing: -.02em; line-height: 1.2; overflow-wrap: anywhere; }
+.found > small { font-size: 13px; color: var(--muted); }
+.found .m { font-size: 14px; line-height: 1.4; color: var(--muted2); }
+.found a.where { min-height: 44px; text-decoration: none; }
+.found-warn { font-size: 13px; font-weight: 600; color: var(--alert); }
+.found-state { font-size: 14px; font-weight: 600; color: var(--muted); }
+.found-state.ok { color: var(--ok-text); }
+.pill:disabled { opacity: .5; }
+.city-head { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+.city-head h3 { margin: 0; font-size: 18px; letter-spacing: -.02em; }
+.link-btn { border: 0; background: none; min-height: 44px; font-size: 14px; font-weight: 600; }
+.copy { display: flex; align-items: center; gap: 10px; background: var(--bg); border-radius: 16px; padding: 10px 12px; }
+.copy > span { flex: 1; min-width: 0; }
+.copy small { display: block; }
+.copy code { display: block; font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.4; }

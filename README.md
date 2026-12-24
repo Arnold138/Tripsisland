@@ -2,6 +2,14 @@
 
 Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux téléphones.
 
+## Nouveautés de la version 0.9 — Lieux depuis un lien ou une capture
+- **Rechercher** accepte un **lien X** ou une **capture d'écran** (Instagram, TikTok…) : l'IA repère les lieux, Google les vérifie, et vous validez chaque lieu d'un appui.
+- Un lien Instagram seul est gardé en attente d'une capture : Instagram interdit la lecture automatique de ses pages.
+- **« À placer » est classé par ville**, dans l'ordre du voyage, avec le lien du post d'origine.
+- **Menu Partager de l'iPhone** : un raccourci personnel envoie un lien ou une capture sans ouvrir l'app (Rechercher → « Ajouter TripIsland au menu Partager »).
+- **Coût maîtrisé** : 30 analyses par jour au maximum, et un post déjà analysé n'est pas repayé.
+- Base : `supabase/migrations`. Fonction : `from-link`, déployée sans contrôle JWT automatique car elle vérifie elle-même la session ou la clé du raccourci.
+
 ## Nouveautés de la version 0.7 — À placer, affluence, goûts
 - **Ajout depuis la recherche** : on choisit le jour en un geste (ou « À définir »), puis « Voir dans Jours » ouvre directement le bon endroit.
 - **« À placer »** est désormais en premier dans les jours, en couleur, avec un rappel « N lieux à placer » ; sous chaque lieu sans jour, une rangée de jours pour le planifier d'un geste.

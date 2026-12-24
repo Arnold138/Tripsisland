@@ -51,6 +51,11 @@ export default function NowTab({ d }: { d: TripData }) {
         </div>
       )}
 
+      {!past && d.captures.length > 0 && (
+        <button className="todo-bar" onClick={() => d.go('days', null)}>
+          <b>{d.captures.length}</b> post{d.captures.length > 1 ? 's' : ''} à valider <span>Voir ›</span>
+        </button>
+      )}
       {!past && acts.some((a) => !a.day) && (
         <button className="todo-bar" onClick={() => d.go('days', null)}>
           <b>{acts.filter((a) => !a.day).length}</b> lieu{acts.filter((a) => !a.day).length > 1 ? 'x' : ''} à placer dans un jour <span>Organiser ›</span>

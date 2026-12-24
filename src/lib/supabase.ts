@@ -4,6 +4,8 @@ import { createClient } from '@supabase/supabase-js';
 const url = 'https://hoegrbocscopeautmsvh.supabase.co';
 const key = 'sb_publishable_E2GLnC_Icf0Df0asHix4VQ_MW8012W_';
 
+export const FUNCTIONS_URL = `${url}/functions/v1`;
+
 export const supabase = createClient(url, key, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
@@ -22,6 +24,13 @@ export type Activity = {
   address: string | null; lat: number | null; lon: number | null; notes: string | null; tag: string | null; done: boolean;
   created_by: string | null; station: string | null; query: string | null; geo_tried: boolean;
   done_at: string | null; created_at: string; updated_at: string | null; crowd?: unknown | null; why?: string | null;
+  city?: string | null; source_url?: string | null;
+};
+/** Un lieu repéré par l'IA dans un post, vérifié (ou non) par Google. */
+export type FoundPlace = { name: string; city: string; tag: string; summary: string; query: string; place: Place | null; state?: 'added' | 'skipped' };
+export type Capture = {
+  id: string; trip_id: string; user_id: string; source_url: string | null; summary: string | null; places: FoundPlace[];
+  status: 'waiting' | 'analyzing' | 'pending' | 'failed' | 'done'; created_at: string;
 };
 export type Message = { id: string; trip_id: string; user_id: string; body: string; created_at: string };
 export type Idea = {

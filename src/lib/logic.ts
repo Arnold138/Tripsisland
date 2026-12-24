@@ -62,6 +62,32 @@ export const mapsLink = (q: { title: string; address?: string | null; place_id?:
   'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q.address ? `${q.title} ${q.address}` : q.title) +
   (q.place_id ? '&query_place_id=' + encodeURIComponent(q.place_id) : '');
 
+/** Nom du réseau d'origine d'un lien, pour l'affichage. */
+export function sourceName(url: string | null | undefined): string | null {
+  if (!url) return null;
+  let h: string;
+  try { h = new URL(url).hostname.toLowerCase().replace(/^www\./, ''); } catch { return null; }
+  const is = (d: string) => h === d || h.endsWith('.' + d);
+  return is('x.com') || is('twitter.com') ? 'X' : is('instagram.com') ? 'Instagram' : is('tiktok.com') ? 'TikTok' : is('youtube.com') || is('youtu.be') ? 'YouTube' : h;
+}
+
+export const hasLink = (s: string) => /https?:\/\/\S/i.test(s);
+
+/** Range les lieux sans jour par ville, dans l'ordre du voyage ; « Autres lieux » à la fin. */
+export function groupByCity<T extends { city?: string | null; address?: string | null }>(list: T[], tripCities: (string | null | undefined)[]): { city: string; items: T[] }[] {
+  const known = [...new Set(tripCities.filter((c): c is string => !!c?.trim()))];
+  const low = (s: string) => s.toLocaleLowerCase('fr').normalize('NFD').replace(/\p{M}/gu, '');
+  const cityOf = (a: T) => {
+    const own = a.city?.trim();
+    if (own) return known.find((k) => low(k) === low(own)) ?? own;
+    return known.find((k) => new RegExp(`(^|[^\\p{L}])${low(k).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^\\p{L}]|$)`, 'u').test(low(a.address ?? ''))) ?? 'Autres lieux';
+  };
+  const groups = new Map<string, T[]>();
+  for (const a of list) { const c = cityOf(a); groups.set(c, [...(groups.get(c) ?? []), a]); }
+  const rank = (c: string) => (c === 'Autres lieux' ? 1e6 : known.includes(c) ? known.indexOf(c) : 1e5);
+  return [...groups].map(([city, items]) => ({ city, items })).sort((a, b) => rank(a.city) - rank(b.city) || a.city.localeCompare(b.city, 'fr'));
+}
+
 /** Distance à vol d'oiseau en km. */
 export function km(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
   const R = Math.PI / 180, dLat = (b.lat - a.lat) * R, dLon = (b.lon - a.lon) * R;
