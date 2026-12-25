@@ -3,6 +3,7 @@ import { supabase, type Activity, type Capture, type DayPlan, type Idea, type Me
 import { tripDays } from '../lib/logic';
 import { useOffline, useRefresh, useToday } from '../lib/offline';
 import { fetchTrip, readTrip } from '../lib/tripdata';
+import type { Expense } from '../lib/expenses';
 import { geocodeActivity } from '../lib/geo';
 import ActivitySheet from './ActivitySheet';
 import TripForm from './TripForm';
@@ -20,7 +21,7 @@ const MapTab = lazy(() => import('./tabs/MapTab'));
 export type Tab = 'now' | 'days' | 'map' | 'match' | 'us';
 export type Presence = { tab: Tab; day: string | null; at: number } | null;
 export type TripData = {
-  ctx: Ctx; trip: TripT; days: string[]; acts: Activity[]; captures: Capture[]; plans: Record<string, DayPlan>; ideas: Idea[]; swipes: Swipe[]; messages: Message[];
+  ctx: Ctx; trip: TripT; days: string[]; acts: Activity[]; captures: Capture[]; plans: Record<string, DayPlan>; ideas: Idea[]; swipes: Swipe[]; messages: Message[]; expenses?: Expense[];
   partnerName: string; partnerHere: Presence;
   go: (tab: Tab, day?: string | null) => void; edit: (a: Activity | 'new', day?: string | null) => void;
   reload: () => void; toggleDone: (a: Activity) => void;
@@ -51,6 +52,7 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
   const [ideas, setIdeas] = useState<Idea[]>(copy?.data.ideas ?? []);
   const [swipes, setSwipes] = useState<Swipe[]>(copy?.data.swipes ?? []);
   const [messages, setMessages] = useState<Message[]>(copy?.data.messages ?? []);
+  const [expenses, setExpenses] = useState<Expense[] | undefined>(copy?.data.expenses);
   const [plans, setPlans] = useState<Record<string, DayPlan>>(() => byDay(copy?.data.plans ?? []));
   const [sheet, setSheet] = useState<{ a: Activity | null; day: string | null } | null>(null);
   const [editTrip, setEditTrip] = useState(false);
@@ -72,6 +74,7 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
     setIdeas(data.ideas);
     setSwipes(data.swipes);
     setMessages(data.messages);
+    setExpenses(data.expenses);
     // Les lieux pas encore placés sur la carte sont cherchés une seule fois (5 max à la fois).
     if (!geoBusy.current) {
       const todo = list.filter((x) => x.lat == null && !x.geo_tried).slice(0, 5);
@@ -93,6 +96,8 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
       .on('postgres_changes', { event: '*', schema: 'public', table: 'ideas', filter: f }, load)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter: f }, load)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'day_plans', filter: f }, load)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses', filter: f }, load)
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'expenses' }, load) // une suppression ne peut pas être filtrée par voyage
       .on('postgres_changes', { event: '*', schema: 'public', table: 'swipes' }, load)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'trips', filter: `id=eq.${trip.id}` }, load)
       .subscribe();
@@ -132,7 +137,7 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
     if (error) setActs((l) => l.map((x) => (x.id === a.id ? a : x))); // non enregistré : on remet comme avant
   };
   const data: TripData = {
-    ctx, trip, days, acts, captures, plans, ideas, swipes, messages, partnerName, partnerHere, go,
+    ctx, trip, days, acts, captures, plans, ideas, swipes, messages, expenses, partnerName, partnerHere, go,
     edit: (a, d) => setSheet({ a: a === 'new' ? null : a, day: d === undefined ? day : d }), reload: load, toggleDone
   };
   const myVoted = new Set(swipes.filter((s) => s.user_id === me.id).map((s) => s.idea_id));

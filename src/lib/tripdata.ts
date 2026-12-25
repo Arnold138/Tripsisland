@@ -1,8 +1,9 @@
 import { supabase, type Activity, type Capture, type DayPlan, type Idea, type Message, type Swipe, type Trip } from './supabase';
+import type { Expense } from './expenses';
 import { readSnapshot, writeSnapshot, type Snapshot } from './offline';
 
 /** Tout ce qu'il faut pour afficher un voyage sans réseau. */
-export type TripCopy = { trip: Trip; acts: Activity[]; captures: Capture[]; plans: DayPlan[]; ideas: Idea[]; swipes: Swipe[]; messages: Message[] };
+export type TripCopy = { trip: Trip; acts: Activity[]; captures: Capture[]; plans: DayPlan[]; ideas: Idea[]; swipes: Swipe[]; messages: Message[]; /** Absent : jamais lu. */ expenses?: Expense[] };
 
 /**
  * Vrai si les requêtes partiront avec la session. Sans elle, la base répond « rien » sans erreur (RLS) :
@@ -18,13 +19,14 @@ export const readTrip = (userId: string, tripId: string) => readSnapshot<TripCop
 /** Lit un voyage et en garde une copie sur le téléphone. `null` si la lecture échoue : la copie d'avant reste. */
 export async function fetchTrip(userId: string, tripId: string): Promise<Snapshot<TripCopy> | null> {
   if (!(await authed())) return null;
-  const [t, a, i, m, p, c] = await Promise.all([
+  const [t, a, i, m, p, c, x] = await Promise.all([
     supabase.from('trips').select('*').eq('id', tripId).single(),
     supabase.from('activities').select('*').eq('trip_id', tripId),
     supabase.from('ideas').select('*').eq('trip_id', tripId).order('created_at'),
     supabase.from('messages').select('*').eq('trip_id', tripId).order('created_at', { ascending: false }).limit(150),
     supabase.from('day_plans').select('trip_id,day,city,why').eq('trip_id', tripId),
-    supabase.from('captures').select('*').eq('trip_id', tripId).in('status', ['waiting', 'pending']).order('created_at', { ascending: false })
+    supabase.from('captures').select('*').eq('trip_id', tripId).in('status', ['waiting', 'pending']).order('created_at', { ascending: false }),
+    supabase.from('expenses').select('*').eq('trip_id', tripId)
   ]);
   if (!t.data) return null;
   // Une partie illisible garde sa dernière copie, au lieu de disparaître.
@@ -38,7 +40,8 @@ export async function fetchTrip(userId: string, tripId: string): Promise<Snapsho
     plans: (p.data as DayPlan[] | null) ?? old?.plans ?? [],
     ideas,
     swipes: (s.data as Swipe[] | null) ?? old?.swipes ?? [],
-    messages: (m.data as Message[] | null)?.reverse() ?? old?.messages ?? []
+    messages: (m.data as Message[] | null)?.reverse() ?? old?.messages ?? [],
+    expenses: (x.data as Expense[] | null) ?? old?.expenses
   };
   return { at: writeSnapshot(userId, 'voyage:' + tripId, data), data };
 }
