@@ -390,3 +390,21 @@ button { cursor: pointer; }
 .story-slides img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
 .story-slides figcaption { color: #D6D4CD; text-align: center; }
 .story-viewer > .btn { width: auto; margin: 0 16px; }
+
+/* v0.14 : « Maintenant » selon l'heure et la météo, Plan B */
+.hero-k { margin: 0; color: #B9B8B2; display: flex; justify-content: space-between; gap: 8px; }
+.hero-main { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.hero-sub { margin: 0; font-size: 15px; line-height: 1.4; color: #D6D4CD; }
+.hero-sub b { color: #fff; }
+.hero-sub a { display: inline-block; padding: 12px 0; margin: -12px 0; color: #fff; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.hero-sub a.credit { font-size: 12px; font-weight: 400; color: #B9B8B2; }
+.hero-btn { margin-top: 6px; min-height: 48px; border: 0; border-radius: 16px; background: #fff; color: var(--ink); font-size: 16px; font-weight: 700; }
+.todo-bar .todo-txt { margin-left: 0; font-weight: 400; min-width: 0; }
+.todo-bar .todo-txt + span { flex: none; }
+.planb { background: var(--bg); border-radius: 18px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.planb-top { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted2); }
+.planb-src { font-weight: 600; }
+.planb-src[data-src='liked'] { color: var(--alert); }
+.planb > b { font-size: 18px; letter-spacing: -.02em; line-height: 1.2; overflow-wrap: anywhere; }
+.planb .m { font-size: 14px; line-height: 1.4; color: var(--muted); }
+.planb .clamp { flex: none; }
