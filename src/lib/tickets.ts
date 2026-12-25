@@ -38,7 +38,36 @@ export async function removeTicket(t: Ticket): Promise<string | null> {
   return null;
 }
 
-/** Adresse temporaire (1 h) : le stockage est privé, seuls les deux membres peuvent la demander. */
+/* Copie des billets gardée sur le téléphone, pour les montrer sans réseau. */
+const BOX = 'tripisland-billets';
+const keyOf = (path: string) => 'https://billets.local/' + path;
+const openBox = async () => (typeof caches === 'undefined' ? null : caches.open(BOX).catch(() => null));
+
+/** Billet lu depuis la copie du téléphone, sinon téléchargé puis gardé. */
+export async function ticketFile(t: Ticket): Promise<Blob | null> {
+  const box = await openBox();
+  const kept = await box?.match(keyOf(t.path));
+  if (kept) return kept.blob();
+  const { data } = await supabase.storage.from('tickets').download(t.path);
+  if (data) await box?.put(keyOf(t.path), new Response(data, { headers: { 'content-type': t.mime } })).catch(() => {});
+  return data;
+}
+
+/** Garde les images des billets d'un voyage et oublie ceux qui ont été supprimés. */
+export async function keepTickets(tripId: string, list: Ticket[]): Promise<void> {
+  try {
+    const box = await openBox();
+    if (!box) return;
+    const want = new Set(list.map((t) => keyOf(t.path)));
+    for (const r of await box.keys()) if (r.url.startsWith(keyOf(tripId + '/')) && !want.has(r.url)) await box.delete(r);
+    for (const t of list) if (!isPdf(t)) await ticketFile(t);
+  } catch { /* stockage indisponible : les billets restent lisibles avec du réseau */ }
+}
+
+/** À la déconnexion : plus aucun billet sur le téléphone. */
+export const forgetTickets = () => { if (typeof caches !== 'undefined') caches.delete(BOX).catch(() => {}); };
+
+/** Adresse temporaire (1 h) d'un PDF : le stockage est privé, seuls les deux membres peuvent la demander. */
 export async function ticketUrl(t: Ticket): Promise<string | null> {
   const { data } = await supabase.storage.from('tickets').createSignedUrl(t.path, 3600);
   return data?.signedUrl ?? null;

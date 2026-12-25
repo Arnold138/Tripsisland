@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { supabase, type Activity, type Booking } from '../lib/supabase';
 import { bookingGroups, bookingState, cleanUrl, fmtOpening } from '../lib/booking';
+import { useOffline } from '../lib/offline';
 import Icon from './Icon';
 import { longDay, type TripData } from './Trip';
 
@@ -32,6 +33,7 @@ export function BookingBar({ d }: { d: TripData }) {
 /** « À réserver » : ce qu'il reste à faire, ce qui ouvre bientôt, ce qui est réglé. Partagé en direct à deux. */
 export default function Bookings({ d, onClose }: { d: TripData; onClose: () => void }) {
   const { open, soon, booked } = bookingGroups(d.acts);
+  const offline = useOffline();
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const set = async (a: Activity, booking: Booking) => {
@@ -54,10 +56,10 @@ export default function Bookings({ d, onClose }: { d: TripData; onClose: () => v
         </button>
         <div className="act2-actions">
           {kind === 'booked'
-            ? <button className="pill" disabled={busy === a.id} onClick={() => set(a, 'todo')}><Icon name="undo" size={18} /> Remettre à réserver</button>
+            ? <button className="pill" disabled={offline || busy === a.id} onClick={() => set(a, 'todo')}><Icon name="undo" size={18} /> Remettre à réserver</button>
             : <>
               {url && <a className="pill" href={url} target="_blank" rel="noopener noreferrer">Réserver ›</a>}
-              <button className="pill dark" disabled={busy === a.id} onClick={() => set(a, 'booked')}><Icon name="check" size={18} /> C’est réservé</button>
+              <button className="pill dark" disabled={offline || busy === a.id} onClick={() => set(a, 'booked')}><Icon name="check" size={18} /> C’est réservé</button>
             </>}
         </div>
       </article>

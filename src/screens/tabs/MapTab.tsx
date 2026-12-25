@@ -3,6 +3,7 @@ import maplibregl, { type GeoJSONSource } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { cosyStyle } from '../../lib/mapstyle';
 import { byTime, daysUntil, estimateLeg, fmtMin } from '../../lib/logic';
+import { useOffline } from '../../lib/offline';
 import type { Activity } from '../../lib/supabase';
 import { ActivityCard } from './DaysTab';
 import { shortDay, type TripData } from '../Trip';
@@ -15,6 +16,9 @@ export default function MapTab({ d, day, setDay }: { d: TripData; day: string | 
   const map = useRef<maplibregl.Map | null>(null);
   const marks = useRef<maplibregl.Marker[]>([]);
   const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const offline = useOffline();
+  const [attempt, setAttempt] = useState(0);
   const [sel, setSel] = useState<string | null>(null);
   const [all, setAll] = useState(false);
 
@@ -43,9 +47,10 @@ export default function MapTab({ d, day, setDay }: { d: TripData; day: string | 
       });
       m.on('click', () => setSel(null));
       map.current = m;
-    }).catch(() => { /* hors ligne */ });
+    }).catch(() => { if (alive) setFailed(true); /* hors ligne */ });
     return () => { alive = false; map.current?.remove(); map.current = null; };
-  }, [trip.id]);
+  }, [trip.id, attempt]);
+  useEffect(() => { if (failed && !offline) { setFailed(false); setAttempt((n) => n + 1); } }, [failed, offline]);
 
   const key = pts.map((p) => p.id + p.lat + p.lon + (p.done ? 1 : 0)).join('|') + sel;
   useEffect(() => {
@@ -79,6 +84,7 @@ export default function MapTab({ d, day, setDay }: { d: TripData; day: string | 
     <section className="tab-body map-tab" aria-label="Carte du voyage">
       <div className="map-box">
         <div ref={box} style={{ position: 'absolute', inset: 0 }} />
+        {failed && <p className="map-off" role="status">La carte a besoin du réseau. Les adresses et les horaires restent lisibles dans « Jours ».</p>}
         <div className="map-top">
           <div className="days" role="group" aria-label="Jour affiché sur la carte">
             <button className="chip sm" aria-pressed={all} onClick={() => { setAll(true); setSel(null); }}>Tout</button>

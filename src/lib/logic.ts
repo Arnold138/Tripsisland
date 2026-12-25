@@ -37,6 +37,11 @@ export function commonTastes(a: string[], b: string[]): string[] {
   return a.filter((t) => s.has(t));
 }
 
+/** Jour (AAAA-MM-JJ) à l'heure du téléphone. En UTC, le Japon resterait « hier » jusqu'à 9 h du matin. */
+export function localDay(now = new Date()): string {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
 export function daysUntil(date: string, now = new Date()): number {
   const d = new Date(date + 'T00:00:00');
   const n = new Date(now.getFullYear(), now.getMonth(), now.getDate());

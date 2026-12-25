@@ -5,8 +5,14 @@ Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux 
 ## Nouveautés de la version 0.11 — À réserver et billets
 - **« À réserver »** (depuis Maintenant et Jours) : ce qu'il reste à réserver, ce qui ouvre bientôt avec la date des ventes, et ce qui est réservé, en direct chez vous deux.
 - L'état se règle dans la fiche d'une activité. Tant qu'on n'y touche pas, il est déduit des notes (« Réservé sur… », « À réserver »).
-- **Billets et QR codes** : une image ou un PDF joint à l'activité s'ouvre en plein écran depuis sa carte. Stockage privé, 10 Mo par fichier. Il faut du réseau pour les ouvrir.
-- Base : `supabase/migrations/20261225_v0_11_reservations_billets.sql`, **à appliquer avant de fusionner**.
+- **Billets et QR codes** : une image ou un PDF joint à l'activité s'ouvre en plein écran depuis sa carte. Stockage privé, 10 Mo par fichier. Les images restent lisibles **sans réseau** une fois l'app ouverte avec du réseau ; un PDF demande du réseau.
+- Base : `supabase/migrations/20261225_v0_11_reservations_billets.sql` (déjà appliquée).
+
+## Nouveautés de la version 0.10 — Programme hors ligne
+- **Le programme se lit sans réseau** : jours, activités, notes, adresses, idées et messages sont gardés sur chaque téléphone, même si la connexion Google a expiré entre-temps. Un bandeau indique de quand date la copie.
+- **À faire avant de partir** : ouvrir l'app une fois avec du réseau. Les voyages à venir s'enregistrent tout seuls depuis l'accueil.
+- **Sans réseau, on lit seulement** : les boutons qui modifient sont grisés, et tout se resynchronise au retour du réseau. La carte et les photos ont toujours besoin du réseau.
+- **Date du téléphone** : « Aujourd'hui » suit l'heure locale. Avant, au Japon, l'app restait sur la veille jusqu'à 9 h du matin.
 
 ## Nouveautés de la version 0.9 — Lieux depuis un lien ou une capture
 - **Rechercher** accepte un **lien X** ou une **capture d'écran** (Instagram, TikTok…) : l'IA repère les lieux, Google les vérifie, et vous validez chaque lieu d'un appui.

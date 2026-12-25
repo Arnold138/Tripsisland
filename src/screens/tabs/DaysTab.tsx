@@ -3,6 +3,7 @@ import { supabase, type Activity } from '../../lib/supabase';
 import { CrowdBadge, CrowdSheet, fetchCrowd, type CrowdInfo } from '../Crowd';
 import CaptureCard from '../Captures';
 import { byTime, dirLink, estimateLeg, fmtKm, fmtMin, groupByCity, sourceName, type Leg } from '../../lib/logic';
+import { useOffline } from '../../lib/offline';
 import Icon from '../Icon';
 import InfoButton from '../Info';
 import { BookingBadge, BookingBar } from '../Bookings';
@@ -18,6 +19,7 @@ const has = (a: Activity): a is Activity & { lat: number; lon: number } => a.lat
 
 /** Une activité : on voit tout de suite quoi faire (Itinéraire, C'est fait), et on la touche pour la modifier. */
 export function ActivityCard({ a, d, from }: { a: Activity; d: TripData; from?: Activity | null }) {
+  const offline = useOffline(); // hors ligne : on lit tout, on ne modifie rien
   const mine = a.created_by === d.ctx.me.id;
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
@@ -46,7 +48,7 @@ export function ActivityCard({ a, d, from }: { a: Activity; d: TripData; from?: 
       </button>
       <div className="act2-meta">
         <InfoButton kicker={a.day ? longDay(a.day) : 'À placer'} title={a.title} text={a.why} />
-        <CrowdBadge crowd={crowd} busy={busy} onClick={() => (crowd ? setOpen(true) : estimate())} />
+        {(crowd || !offline) && <CrowdBadge crowd={crowd} busy={busy} onClick={() => (crowd ? setOpen(true) : estimate())} />}
         <BookingBadge a={a} onClick={() => d.edit(a)} />
         {a.source_url && <a className="source-link" href={a.source_url} target="_blank" rel="noopener noreferrer">Vu sur {sourceName(a.source_url) ?? 'le web'} ›</a>}
         {err && <span className="err" style={{ margin: 0, fontSize: 12 }}>{err}</span>}
@@ -54,7 +56,7 @@ export function ActivityCard({ a, d, from }: { a: Activity; d: TripData; from?: 
       {!a.day && d.days.length > 0 && (
         <div className="place-days" role="group" aria-label={`Placer ${a.title} dans un jour`}>
           <span className="mono" style={{ flex: 'none' }}>Placer :</span>
-          {d.days.map((x) => <button key={x} onClick={() => place(x)}>{new Date(x + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }).replace('.', '')}</button>)}
+          {d.days.map((x) => <button key={x} disabled={offline} onClick={() => place(x)}>{new Date(x + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }).replace('.', '')}</button>)}
         </div>
       )}
       <TicketButton a={a} tickets={d.tickets.filter((t) => t.activity_id === a.id)} />
@@ -62,11 +64,11 @@ export function ActivityCard({ a, d, from }: { a: Activity; d: TripData; from?: 
         <a className="pill" href={dirLink(a, from && has(from) ? from : null)} target="_blank" rel="noopener">
           <Icon name="walk" size={18} /> Itinéraire
         </a>
-        <button className={'pill' + (a.done ? ' ok' : ' dark')} onClick={() => d.toggleDone(a)} aria-pressed={a.done}>
+        <button className={'pill' + (a.done ? ' ok' : ' dark')} disabled={offline} onClick={() => d.toggleDone(a)} aria-pressed={a.done}>
           <Icon name={a.done ? 'check' : 'check'} size={18} /> {a.done ? 'Fait' : 'C’est fait'}
         </button>
       </div>
-      {open && crowd && <CrowdSheet title={a.title} crowd={crowd} busy={busy} onClose={() => setOpen(false)} onRefresh={estimate} />}
+      {open && crowd && <CrowdSheet title={a.title} crowd={crowd} busy={busy} onClose={() => setOpen(false)} onRefresh={offline ? undefined : estimate} />}
     </article>
   );
 }
@@ -88,6 +90,7 @@ export function LegRow({ a, b }: { a: Activity; b: Activity }) {
 
 export default function DaysTab({ d, day, setDay }: { d: TripData; day: string | null; setDay: (x: string | null) => void }) {
   const { acts, captures, days, plans, trip } = d;
+  const offline = useOffline();
   const plan = day ? plans[day] : undefined;
   const unplaced = acts.filter((a) => !a.day);
   const list = byTime(day === null ? unplaced : acts.filter((a) => a.day === day));
@@ -181,7 +184,7 @@ export default function DaysTab({ d, day, setDay }: { d: TripData; day: string |
         </div>
       )}
       <div className="row" style={{ marginTop: 12 }}>
-        <button className="btn" onClick={() => d.edit('new', day)}><Icon name="plus" /> Ajouter</button>
+        <button className="btn" disabled={offline} onClick={() => d.edit('new', day)}><Icon name="plus" /> Ajouter</button>
         <button className="btn ghost" onClick={() => d.go('match')}><Icon name="heart" /> Depuis les idées</button>
       </div>
     </section>

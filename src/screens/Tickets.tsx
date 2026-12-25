@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Activity, Ticket } from '../lib/supabase';
-import { addTicket, isPdf, removeTicket, ticketUrl } from '../lib/tickets';
+import { useOffline } from '../lib/offline';
+import { addTicket, isPdf, removeTicket, ticketFile, ticketUrl } from '../lib/tickets';
 import Icon from './Icon';
 
 /** Billets en plein écran, sur fond blanc pour que le QR code passe au scanner. */
@@ -11,10 +12,12 @@ function TicketViewer({ title, tickets, onClose }: { title: string; tickets: Tic
   const [retry, setRetry] = useState(0);
   const t = tickets[Math.min(i, tickets.length - 1)];
   useEffect(() => {
-    let live = true;
+    let live = true, local: string | null = null;
     setUrl(null); setErr(false);
-    ticketUrl(t).catch(() => null).then((u) => { if (live) { setUrl(u); setErr(!u); } });
-    return () => { live = false; };
+    // Image : copie du téléphone d'abord. PDF : adresse temporaire, car l'iPhone l'ouvre dans sa propre visionneuse.
+    const get = isPdf(t) ? ticketUrl(t) : ticketFile(t).then((b) => (b && live ? (local = URL.createObjectURL(b)) : null));
+    get.catch(() => null).then((u) => { if (live) { setUrl(u); setErr(!u); } });
+    return () => { live = false; if (local) URL.revokeObjectURL(local); };
   }, [t.id, retry]);
 
   return (
@@ -25,7 +28,7 @@ function TicketViewer({ title, tickets, onClose }: { title: string; tickets: Tic
       </header>
       <div className="ticket-stage">
         {err ? (
-          <div className="empty"><p>Billet inaccessible. Vérifie ta connexion.</p><button type="button" className="pill" onClick={() => setRetry((n) => n + 1)}>Réessayer</button></div>
+          <div className="empty"><p>{isPdf(t) ? 'Un PDF s’ouvre avec du réseau.' : 'Billet inaccessible. Vérifie ta connexion.'}</p><button type="button" className="pill" onClick={() => setRetry((n) => n + 1)}>Réessayer</button></div>
         ) : !url ? <p className="mono">Ouverture…</p>
           : isPdf(t) ? <a className="btn" href={url} target="_blank" rel="noopener noreferrer"><Icon name="ticket" /> Ouvrir le PDF</a>
             : <img src={url} alt={`Billet ${t.name}`} onError={() => setErr(true)} />}
@@ -59,7 +62,9 @@ export function TicketButton({ a, tickets }: { a: Activity; tickets: Ticket[] })
 /** Dans la fiche : joindre, ouvrir ou enlever un billet. L'envoi est immédiat. */
 export function TicketEditor({ activity, tickets, onChange }: { activity: Activity; tickets: Ticket[]; onChange: () => void }) {
   const input = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
+  const offline = useOffline();
+  const [working, setBusy] = useState(false);
+  const busy = working || offline;
   const [err, setErr] = useState<string | null>(null);
   const [sure, setSure] = useState<string | null>(null);
   const [view, setView] = useState<Ticket | null>(null);
@@ -84,7 +89,7 @@ export function TicketEditor({ activity, tickets, onChange }: { activity: Activi
           <button type="button" className="ticket-del" disabled={busy} onClick={() => remove(t)} aria-label={`Supprimer ${t.name}`}>{sure === t.id ? 'Confirmer' : 'Supprimer'}</button>
         </div>
       ))}
-      <button type="button" className="btn ghost sm" disabled={busy} onClick={() => input.current?.click()}><Icon name="plus" size={18} /> {busy ? 'Un instant…' : 'Joindre un billet (image ou PDF)'}</button>
+      <button type="button" className="btn ghost sm" disabled={busy} onClick={() => input.current?.click()}><Icon name="plus" size={18} /> {working ? 'Un instant…' : 'Joindre un billet (image ou PDF)'}</button>
       <input ref={input} type="file" accept="image/*,application/pdf" multiple hidden aria-labelledby="atk"
         onChange={(e) => { const f = Array.from(e.target.files ?? []); e.target.value = ''; if (f.length) add(f); }} />
       {err && <p className="err" role="alert" style={{ margin: 0 }}>{err}</p>}

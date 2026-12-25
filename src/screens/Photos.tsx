@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { readMeta } from '../lib/photo';
+import { useOffline, useRefresh } from '../lib/offline';
+import { authed } from '../lib/tripdata';
 import { supabase, type Photo } from '../lib/supabase';
 
 // Réduit fortement la photo (1280 px max, JPEG 0,7 ≈ 150 à 300 Ko) pour rester dans le stockage gratuit.
@@ -14,12 +16,15 @@ async function compress(file: File): Promise<Blob> {
 
 export default function Photos({ tripId }: { tripId: string }) {
   const [photos, setPhotos] = useState<(Photo & { url?: string })[]>([]);
+  const offline = useOffline();
   const [busy, setBusy] = useState<string | null>(null);
   const [open, setOpen] = useState<(Photo & { url?: string }) | null>(null);
 
   const load = useCallback(async () => {
+    if (!(await authed())) return;
     const { data } = await supabase.from('photos').select('*').eq('trip_id', tripId).order('taken_at', { ascending: true, nullsFirst: false });
-    const list = (data ?? []) as Photo[];
+    if (!data) return;
+    const list = data as Photo[];
     if (!list.length) { setPhotos([]); return; }
     const { data: urls } = await supabase.storage.from('photos').createSignedUrls(list.map((p) => p.path), 3600);
     setPhotos(list.map((p, i) => ({ ...p, url: urls?.[i]?.signedUrl ?? undefined })));
@@ -31,6 +36,8 @@ export default function Photos({ tripId }: { tripId: string }) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'photos', filter: `trip_id=eq.${tripId}` }, load).subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [tripId, load]);
+
+  useRefresh(load);
 
   const add = async (files: FileList | null) => {
     if (!files?.length) return;
@@ -60,9 +67,9 @@ export default function Photos({ tripId }: { tripId: string }) {
 
   return (
     <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <label className="btn" style={{ cursor: 'pointer' }}>
+      <label className="btn" style={{ cursor: 'pointer', opacity: offline ? 0.5 : 1 }}>
         + Ajouter des photos (compressées)
-        <input type="file" accept="image/*" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
+        <input type="file" accept="image/*" multiple hidden disabled={offline} onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
       </label>
       <p className="mono" style={{ margin: 0, textTransform: 'none' }}>{busy ?? 'Le lieu et la date de chaque photo s’affichent sur le globe, chez vous deux. Sur iPhone : dans le choix des photos, touchez « Options » et activez « Lieu ».'}</p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 4 }}>
@@ -73,7 +80,7 @@ export default function Photos({ tripId }: { tripId: string }) {
           </button>
         ))}
       </div>
-      {photos.length === 0 && !busy && <p className="sub" style={{ textAlign: 'center' }}>Pas encore de souvenirs pour ce voyage.</p>}
+      {photos.length === 0 && !busy && <p className="sub" style={{ textAlign: 'center' }}>{offline ? 'Les photos s’affichent avec du réseau.' : 'Pas encore de souvenirs pour ce voyage.'}</p>}
       {open && (
         <div role="dialog" aria-label="Photo" style={{ position: 'fixed', inset: 0, zIndex: 30, background: 'rgba(14,14,14,.92)', display: 'flex', flexDirection: 'column', padding: 'calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px)', gap: 12 }}>
           <img src={open.url} alt="" style={{ flex: 1, minHeight: 0, objectFit: 'contain', width: '100%' }} />
@@ -82,7 +89,7 @@ export default function Photos({ tripId }: { tripId: string }) {
           </p>
           <div className="row">
             <button className="btn ghost sm" onClick={() => setOpen(null)}>Fermer</button>
-            <button className="btn danger sm" onClick={() => remove(open)}>Supprimer</button>
+            <button className="btn danger sm" disabled={offline} onClick={() => remove(open)}>Supprimer</button>
           </div>
         </div>
       )}
