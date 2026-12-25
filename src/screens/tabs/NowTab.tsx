@@ -2,6 +2,7 @@ import { byTime, daysUntil } from '../../lib/logic';
 import Icon from '../Icon';
 import Photos from '../Photos';
 import { ActivityCard, LegRow } from './DaysTab';
+import { BookingBar } from '../Bookings';
 import { longDay, type TripData } from '../Trip';
 
 export default function NowTab({ d }: { d: TripData }) {
@@ -61,6 +62,7 @@ export default function NowTab({ d }: { d: TripData }) {
           <b>{acts.filter((a) => !a.day).length}</b> lieu{acts.filter((a) => !a.day).length > 1 ? 'x' : ''} à placer dans un jour <span>Organiser ›</span>
         </button>
       )}
+      {!past && <BookingBar d={d} />}
       {!past && (
         <div className="shortcuts">
           <button onClick={() => d.edit('new', firstEmpty ?? focusDay ?? null)}><Icon name="plus" /><b>Ajouter</b><span>{firstEmpty ? `Jour ${days.indexOf(firstEmpty) + 1} est vide` : 'une activité'}</span></button>

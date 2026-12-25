@@ -2,6 +2,12 @@
 
 Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux téléphones.
 
+## Nouveautés de la version 0.11 — À réserver et billets
+- **« À réserver »** (depuis Maintenant et Jours) : ce qu'il reste à réserver, ce qui ouvre bientôt avec la date des ventes, et ce qui est réservé, en direct chez vous deux.
+- L'état se règle dans la fiche d'une activité. Tant qu'on n'y touche pas, il est déduit des notes (« Réservé sur… », « À réserver »).
+- **Billets et QR codes** : une image ou un PDF joint à l'activité s'ouvre en plein écran depuis sa carte. Stockage privé, 10 Mo par fichier. Il faut du réseau pour les ouvrir.
+- Base : `supabase/migrations/20261225_v0_11_reservations_billets.sql`, **à appliquer avant de fusionner**.
+
 ## Nouveautés de la version 0.9 — Lieux depuis un lien ou une capture
 - **Rechercher** accepte un **lien X** ou une **capture d'écran** (Instagram, TikTok…) : l'IA repère les lieux, Google les vérifie, et vous validez chaque lieu d'un appui.
 - Un lien Instagram seul est gardé en attente d'une capture : Instagram interdit la lecture automatique de ses pages.

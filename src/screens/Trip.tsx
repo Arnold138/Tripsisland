@@ -1,8 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { supabase, type Activity, type Capture, type DayPlan, type Idea, type Message, type Swipe, type Trip as TripT } from '../lib/supabase';
+import { supabase, type Activity, type Capture, type DayPlan, type Idea, type Message, type Swipe, type Ticket, type Trip as TripT } from '../lib/supabase';
 import { tripDays } from '../lib/logic';
 import { geocodeActivity } from '../lib/geo';
 import ActivitySheet from './ActivitySheet';
+import Bookings from './Bookings';
 import TripForm from './TripForm';
 import Search from './Search';
 import Icon from './Icon';
@@ -17,10 +18,10 @@ const MapTab = lazy(() => import('./tabs/MapTab'));
 export type Tab = 'now' | 'days' | 'map' | 'match' | 'us';
 export type Presence = { tab: Tab; day: string | null; at: number } | null;
 export type TripData = {
-  ctx: Ctx; trip: TripT; days: string[]; acts: Activity[]; captures: Capture[]; plans: Record<string, DayPlan>; ideas: Idea[]; swipes: Swipe[]; messages: Message[];
+  ctx: Ctx; trip: TripT; days: string[]; acts: Activity[]; captures: Capture[]; plans: Record<string, DayPlan>; ideas: Idea[]; swipes: Swipe[]; messages: Message[]; tickets: Ticket[];
   partnerName: string; partnerHere: Presence;
   go: (tab: Tab, day?: string | null) => void; edit: (a: Activity | 'new', day?: string | null) => void;
-  reload: () => void; toggleDone: (a: Activity) => void;
+  openBookings: () => void; reload: () => void; toggleDone: (a: Activity) => void;
 };
 
 export const TAB_LABEL: Record<Tab, string> = { now: 'Maintenant', days: 'Jours', map: 'Carte', match: 'Match', us: 'Nous' };
@@ -43,6 +44,8 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
   const [ideas, setIdeas] = useState<Idea[]>([]);
   const [swipes, setSwipes] = useState<Swipe[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [bookings, setBookings] = useState(false);
   const [plans, setPlans] = useState<Record<string, DayPlan>>({});
   const [sheet, setSheet] = useState<{ a: Activity | null; day: string | null } | null>(null);
   const [editTrip, setEditTrip] = useState(false);
@@ -53,16 +56,18 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
   const partnerName = partner?.name?.split(' ')[0] ?? 'ton binôme';
 
   const load = useCallback(async () => {
-    const [t, a, i, m, p, c] = await Promise.all([
+    const [t, a, i, m, p, c, k] = await Promise.all([
       supabase.from('trips').select('*').eq('id', trip.id).single(),
       supabase.from('activities').select('*').eq('trip_id', trip.id),
       supabase.from('ideas').select('*').eq('trip_id', trip.id).order('created_at'),
       supabase.from('messages').select('*').eq('trip_id', trip.id).order('created_at', { ascending: false }).limit(150),
       supabase.from('day_plans').select('trip_id,day,city,why').eq('trip_id', trip.id),
-      supabase.from('captures').select('*').eq('trip_id', trip.id).in('status', ['waiting', 'pending']).order('created_at', { ascending: false })
+      supabase.from('captures').select('*').eq('trip_id', trip.id).in('status', ['waiting', 'pending']).order('created_at', { ascending: false }),
+      supabase.from('tickets').select('*').eq('trip_id', trip.id).order('created_at')
     ]);
     setPlans(Object.fromEntries(((p.data ?? []) as DayPlan[]).map((x) => [x.day, x])));
     setCaptures((c.data ?? []) as Capture[]);
+    if (k.data) setTickets(k.data as Ticket[]);
     if (t.data) setTrip(t.data as TripT);
     const list = (a.data ?? []) as Activity[];
     setActs(list);
@@ -94,6 +99,8 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
       .on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter: f }, load)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'day_plans', filter: f }, load)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'swipes' }, load)
+      // Sans filtre : Supabase ne sait pas filtrer les suppressions (la lecture reste protégée par RLS).
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tickets' }, load)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'trips', filter: `id=eq.${trip.id}` }, load)
       .subscribe();
     return () => { supabase.removeChannel(ch); };
@@ -121,8 +128,8 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
     await supabase.from('activities').update({ done: !a.done, done_at: a.done ? null : new Date().toISOString() }).eq('id', a.id);
   };
   const data: TripData = {
-    ctx, trip, days, acts, captures, plans, ideas, swipes, messages, partnerName, partnerHere, go,
-    edit: (a, d) => setSheet({ a: a === 'new' ? null : a, day: d === undefined ? day : d }), reload: load, toggleDone
+    ctx, trip, days, acts, captures, plans, ideas, swipes, messages, tickets, partnerName, partnerHere, go,
+    edit: (a, d) => setSheet({ a: a === 'new' ? null : a, day: d === undefined ? day : d }), openBookings: () => setBookings(true), reload: load, toggleDone
   };
   const myVoted = new Set(swipes.filter((s) => s.user_id === me.id).map((s) => s.idea_id));
   const toSwipe = ideas.filter((i) => !i.matched && !myVoted.has(i.id)).length;
@@ -165,7 +172,8 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
         ))}
       </nav>
 
-      {sheet && <ActivitySheet tripId={trip.id} days={days} day={sheet.day} activity={sheet.a} onClose={() => { setSheet(null); load(); }} />}
+      {bookings && <Bookings d={data} onClose={() => setBookings(false)} />}
+      {sheet && <ActivitySheet tripId={trip.id} days={days} day={sheet.day} activity={sheet.a} tickets={tickets.filter((x) => x.activity_id === sheet.a?.id)} onTickets={load} onClose={() => { setSheet(null); load(); }} />}
       {searching && <Search islandId={island.id} tripId={trip.id} onClose={() => { setSearching(false); load(); }} onShow={(_id, d) => { setSearching(false); load(); go('days', d); }} />}
       {editTrip && <TripForm islandId={island.id} trip={trip} onClose={() => setEditTrip(false)} onDeleted={onBack} />}
     </main>

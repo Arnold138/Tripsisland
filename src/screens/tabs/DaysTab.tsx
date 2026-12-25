@@ -5,6 +5,8 @@ import CaptureCard from '../Captures';
 import { byTime, dirLink, estimateLeg, fmtKm, fmtMin, groupByCity, sourceName, type Leg } from '../../lib/logic';
 import Icon from '../Icon';
 import InfoButton from '../Info';
+import { BookingBadge, BookingBar } from '../Bookings';
+import { TicketButton } from '../Tickets';
 import { longDay, type TripData } from '../Trip';
 
 const short = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '').toUpperCase();
@@ -45,6 +47,7 @@ export function ActivityCard({ a, d, from }: { a: Activity; d: TripData; from?: 
       <div className="act2-meta">
         <InfoButton kicker={a.day ? longDay(a.day) : 'À placer'} title={a.title} text={a.why} />
         <CrowdBadge crowd={crowd} busy={busy} onClick={() => (crowd ? setOpen(true) : estimate())} />
+        <BookingBadge a={a} onClick={() => d.edit(a)} />
         {a.source_url && <a className="source-link" href={a.source_url} target="_blank" rel="noopener noreferrer">Vu sur {sourceName(a.source_url) ?? 'le web'} ›</a>}
         {err && <span className="err" style={{ margin: 0, fontSize: 12 }}>{err}</span>}
       </div>
@@ -54,6 +57,7 @@ export function ActivityCard({ a, d, from }: { a: Activity; d: TripData; from?: 
           {d.days.map((x) => <button key={x} onClick={() => place(x)}>{new Date(x + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }).replace('.', '')}</button>)}
         </div>
       )}
+      <TicketButton a={a} tickets={d.tickets.filter((t) => t.activity_id === a.id)} />
       <div className="act2-actions">
         <a className="pill" href={dirLink(a, from && has(from) ? from : null)} target="_blank" rel="noopener">
           <Icon name="walk" size={18} /> Itinéraire
@@ -117,6 +121,8 @@ export default function DaysTab({ d, day, setDay }: { d: TripData; day: string |
           <b>{unplaced.length}</b> lieu{unplaced.length > 1 ? 'x' : ''} à placer dans un jour <span>Organiser ›</span>
         </button>
       )}
+
+      {trip.status !== 'past' && <BookingBar d={d} />}
 
       {trip.why && <InfoBar title="Pourquoi ce programme" text={trip.why} />}
 
