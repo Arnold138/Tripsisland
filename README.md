@@ -2,6 +2,12 @@
 
 Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux téléphones.
 
+## Nouveautés de la version 0.14 — « Maintenant » et Plan B
+- **« Maintenant » suit l'heure** : étape en cours, étape suivante et heure de départ conseillée (trajet estimé). Sans heure de fin dans le programme, une étape est supposée durer 3 h, une excursion 8 h.
+- **Météo du lieu où vous êtes** : température et pluie des prochaines heures (Open-Meteo, gratuit, sans clé). Une alerte prévient si la pluie tombe pendant une étape en extérieur.
+- **Bouton « Plan B »** : s'il pleut ou si vous êtes fatigués, l'app propose vos lieux et idées proches qui conviennent à l'heure. « On y va » l'ajoute à aujourd'hui, avec « Annuler ». Ce qui demande une réservation n'est jamais proposé.
+- **Aucun appel payant pour proposer** : seule une idée choisie est ensuite cherchée une fois sur la carte, comme tout ajout. Rien ne change dans la base.
+
 ## Nouveautés de la version 0.10 — Programme hors ligne
 - **Le programme se lit sans réseau** : jours, activités, notes, adresses, idées et messages sont gardés sur chaque téléphone, même si la connexion Google a expiré entre-temps. Un bandeau indique de quand date la copie.
 - **À faire avant de partir** : ouvrir l'app une fois avec du réseau. Les voyages à venir s'enregistrent tout seuls depuis l'accueil.
