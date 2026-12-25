@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { supabase, type Place, type Trip } from '../lib/supabase';
-import { tripDays } from '../lib/logic';
+import { supabase, type Capture, type Place, type Trip } from '../lib/supabase';
+import { analyze } from '../lib/captures';
+import { hasLink, tripDays } from '../lib/logic';
 import { shortAddr } from './tabs/DaysTab';
 import Icon from './Icon';
+import CaptureCard, { CaptureButton } from './Captures';
+import ShareSetup from './ShareSetup';
 import { CrowdBadge, CrowdSheet, fetchCrowd, type CrowdInfo } from './Crowd';
 
 type Props = { islandId: string; tripId?: string | null; onClose: () => void; onShow: (tripId: string, day: string | null) => void };
@@ -21,9 +24,9 @@ export function cleanQuery(raw: string): string {
 const EXAMPLES = ['Forêt de bambous d’Arashiyama', 'Ramen Ichiran Shibuya', 'Onsen avec vue sur le Fuji', 'Café chats Tokyo'];
 
 /** Le petit avion qui traverse l'écran pendant la recherche. */
-function Plane() {
+function Plane({ reading }: { reading: boolean }) {
   return (
-    <div className="plane-loader" role="status" aria-label="Recherche en cours">
+    <div className="plane-loader" role="status" aria-label={reading ? 'Lecture du post en cours' : 'Recherche en cours'}>
       <svg viewBox="0 0 320 120" width="100%" aria-hidden="true">
         <path id="flight" d="M10 100 C 90 10, 230 10, 310 70" fill="none" stroke="#CFCDC6" strokeWidth="2" strokeDasharray="2 7" strokeLinecap="round" />
         <circle cx="10" cy="100" r="5" fill="var(--ink)" />
@@ -35,7 +38,7 @@ function Plane() {
           </animateMotion>
         </g>
       </svg>
-      <p>On cherche dans le monde entier…</p>
+      <p>{reading ? 'On lit le post et on vérifie les lieux…' : 'On cherche dans le monde entier…'}</p>
     </div>
   );
 }
@@ -53,6 +56,10 @@ export default function Search({ islandId, tripId, onClose, onShow }: Props) {
   const [crowd, setCrowd] = useState<Record<string, CrowdInfo>>({});
   const [crowdBusy, setCrowdBusy] = useState<string | null>(null);
   const [crowdOpen, setCrowdOpen] = useState<Place | null>(null);
+  const [capture, setCapture] = useState<Capture | null>(null);
+  const [already, setAlready] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [setup, setSetup] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const last = useRef('');
 
@@ -65,11 +72,22 @@ export default function Search({ islandId, tripId, onClose, onShow }: Props) {
     });
   }, [islandId]);
 
+  /** Lien, texte avec lien ou capture : l'IA repère les lieux, on valide ensuite. */
+  const read = async (p: { text?: string; image?: File }) => {
+    if (busy) return;
+    if (!tId) { setErr('Crée d’abord un voyage.'); return; }
+    setBusy(true); setReading(true); setErr(null); setResults(null); setPick(null); setAdded(null); setCapture(null); last.current = '';
+    const r = await analyze({ tripId: tId, ...p });
+    setBusy(false); setReading(false);
+    if (r.error || !r.capture) { setErr(r.error ?? 'Analyse impossible, réessaie.'); return; }
+    setCapture(r.capture); setAlready(!!r.already); setQ('');
+  };
   const search = async (text = q) => {
+    if (hasLink(text)) { read({ text }); return; }
     const query = cleanQuery(text);
     if (query.length < 2 || busy || query === last.current) return; // pas de recherche payante en double
     last.current = query;
-    setQ(query); setBusy(true); setErr(null); setResults(null); setPick(null); setAdded(null);
+    setQ(query); setBusy(true); setErr(null); setResults(null); setPick(null); setAdded(null); setCapture(null);
     const started = Date.now();
     const { data, error } = await supabase.functions.invoke('places-search', { body: { query } });
     await new Promise((r) => setTimeout(r, Math.max(0, 1100 - (Date.now() - started)))); // laisse l'avion décoller
@@ -78,7 +96,7 @@ export default function Search({ islandId, tripId, onClose, onShow }: Props) {
     setResults((data?.places ?? []) as Place[]);
   };
   const paste = async () => {
-    try { const t = await navigator.clipboard.readText(); if (t) { setQ(cleanQuery(t)); search(t); } }
+    try { const t = await navigator.clipboard.readText(); if (t) { setQ(hasLink(t) ? t : cleanQuery(t)); search(t); } }
     catch { input.current?.focus(); }
   };
 
@@ -107,21 +125,22 @@ export default function Search({ islandId, tripId, onClose, onShow }: Props) {
       </header>
 
       <form className="ask" onSubmit={(e) => { e.preventDefault(); search(); }}>
-        <textarea ref={input} rows={2} value={q} onChange={(e) => setQ(e.target.value)} maxLength={300}
-          placeholder="Colle un nom vu sur TikTok, ou décris le lieu : « la forêt de bambous à Kyoto »"
+        <textarea ref={input} rows={2} value={q} onChange={(e) => setQ(e.target.value)} maxLength={3000}
+          placeholder="Colle un lien X ou Instagram, un nom, ou décris le lieu"
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); search(); } }} aria-label="Que cherchez-vous ?" />
         <div className="row" style={{ gap: 8 }}>
-          <button type="button" className="pill" onClick={paste}>Coller</button>
-          <button className="pill dark" disabled={busy || cleanQuery(q).length < 2}><Icon name="send" size={18} /> Chercher</button>
+          <button type="button" className="pill" onClick={paste} disabled={busy}>Coller</button>
+          <CaptureButton label="Capture" disabled={busy} onPick={(image) => read({ image })} />
+          <button className="pill dark" disabled={busy || (cleanQuery(q).length < 2 && !hasLink(q))}><Icon name="send" size={18} /> Chercher</button>
         </div>
       </form>
 
-      {!busy && !results && !err && (
+      {!busy && !results && !err && !capture && (
         <div className="chips" style={{ marginTop: 4 }}>
           {EXAMPLES.map((x) => <button key={x} className="chip sm" onClick={() => { setQ(x); search(x); }}>{x}</button>)}
         </div>
       )}
-      {busy && <Plane />}
+      {busy && <Plane reading={reading} />}
       {err && <p className="err" role="alert">{err}</p>}
       {added && (
         <div className="added" role="status">
@@ -130,6 +149,13 @@ export default function Search({ islandId, tripId, onClose, onShow }: Props) {
         </div>
       )}
 
+      {capture && !busy && (
+        <>
+          {already && <p className="sub" style={{ margin: 0 }}>Ce post a déjà été analysé, sans nouveau coût.</p>}
+          <CaptureCard capture={capture} onChange={setCapture} />
+          {capture.places.some((p) => p.state === 'added') && <button className="btn ghost" onClick={() => onShow(capture.trip_id, null)}>Voir dans « À placer »</button>}
+        </>
+      )}
       {results && results.length === 0 && <div className="empty"><p>Rien trouvé. Ajoute la ville, par exemple « … Kyoto ».</p></div>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {results?.map((p) => (
@@ -177,7 +203,9 @@ export default function Search({ islandId, tripId, onClose, onShow }: Props) {
         ))}
       </div>
       {crowdOpen && crowd[crowdOpen.id] && <CrowdSheet title={crowdOpen.name} crowd={crowd[crowdOpen.id]} onClose={() => setCrowdOpen(null)} />}
-      <p className="mono" style={{ textAlign: 'center', textTransform: 'none', margin: '8px 0 0' }}>1 recherche = 1 appel Google (gratuit dans le quota mensuel)</p>
+      <p className="mono" style={{ textAlign: 'center', textTransform: 'none', margin: '8px 0 0' }}>1 recherche = 1 appel Google (gratuit dans le quota mensuel) · 30 posts analysés par jour au maximum</p>
+      <button className="link-btn" onClick={() => setSetup(true)}>Ajouter TripIsland au menu Partager ›</button>
+      {setup && <ShareSetup onClose={() => setSetup(false)} />}
     </div>
   );
 }
