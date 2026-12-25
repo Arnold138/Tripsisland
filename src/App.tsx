@@ -3,6 +3,7 @@ import { storedUserId, supabase, type Island, type Profile, type Trip } from './
 import { rememberInviteFromUrl, takePendingInvite } from './lib/logic';
 import { clearSnapshots, readSnapshot, refreshAll, useOffline, useRefresh, writeSnapshot } from './lib/offline';
 import { authed } from './lib/tripdata';
+import { forgetTickets } from './lib/tickets';
 import Login from './screens/Login';
 import IslandScreen from './screens/Island';
 import Tastes from './screens/Tastes';
@@ -31,7 +32,7 @@ export default function App() {
       if (s) { setUserId(s.user.id); if (e === 'TOKEN_REFRESHED') setTimeout(refreshAll); return; }
       // Session absente : soit vraiment déconnecté, soit expirée sans réseau pour la renouveler.
       const kept = storedUserId();
-      if (!kept) { clearSnapshots(); setIsland(undefined); }
+      if (!kept) { clearSnapshots(); forgetTickets(); setIsland(undefined); }
       setUserId(kept);
     });
     return () => data.subscription.unsubscribe();

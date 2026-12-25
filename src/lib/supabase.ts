@@ -32,7 +32,12 @@ export type Activity = {
   created_by: string | null; station: string | null; query: string | null; geo_tried: boolean;
   done_at: string | null; created_at: string; updated_at: string | null; crowd?: unknown | null; why?: string | null;
   city?: string | null; source_url?: string | null;
+  booking?: Booking | null; booking_opens_at?: string | null; booking_url?: string | null;
 };
+/** État choisi à la main ; vide = déduit des notes (voir lib/booking.ts). */
+export type Booking = 'none' | 'todo' | 'booked';
+/** Billet, QR code ou confirmation rangé dans une activité (fichier en stockage privé). */
+export type Ticket = { id: string; trip_id: string; activity_id: string; path: string; name: string; mime: string; created_by: string | null; created_at: string };
 /** Un lieu repéré par l'IA dans un post, vérifié (ou non) par Google. */
 export type FoundPlace = { name: string; city: string; tag: string; summary: string; query: string; place: Place | null; state?: 'added' | 'skipped' };
 export type Capture = {

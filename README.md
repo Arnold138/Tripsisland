@@ -8,6 +8,12 @@ Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux 
 - Base : table `expenses`, lisible et modifiable seulement par les deux membres du voyage.
 - **Sans réseau**, la liste et le solde restent lisibles ; ajouter ou modifier demande du réseau.
 
+## Nouveautés de la version 0.11 — À réserver et billets
+- **« À réserver »** (depuis Maintenant et Jours) : ce qu'il reste à réserver, ce qui ouvre bientôt avec la date des ventes, et ce qui est réservé, en direct chez vous deux.
+- L'état se règle dans la fiche d'une activité. Tant qu'on n'y touche pas, il est déduit des notes (« Réservé sur… », « À réserver »).
+- **Billets et QR codes** : une image ou un PDF joint à l'activité s'ouvre en plein écran depuis sa carte. Stockage privé, 10 Mo par fichier. Les images restent lisibles **sans réseau** une fois l'app ouverte avec du réseau ; un PDF demande du réseau.
+- Base : `supabase/migrations/20261225_v0_11_reservations_billets.sql` (déjà appliquée).
+
 ## Nouveautés de la version 0.10 — Programme hors ligne
 - **Le programme se lit sans réseau** : jours, activités, notes, adresses, idées et messages sont gardés sur chaque téléphone, même si la connexion Google a expiré entre-temps. Un bandeau indique de quand date la copie.
 - **À faire avant de partir** : ouvrir l'app une fois avec du réseau. Les voyages à venir s'enregistrent tout seuls depuis l'accueil.

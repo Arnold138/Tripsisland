@@ -1,11 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { supabase, type Activity, type Capture, type DayPlan, type Idea, type Message, type Swipe, type Trip as TripT } from '../lib/supabase';
+import { supabase, type Activity, type Capture, type DayPlan, type Idea, type Message, type Swipe, type Ticket, type Trip as TripT } from '../lib/supabase';
 import { tripDays } from '../lib/logic';
 import { useOffline, useRefresh, useToday } from '../lib/offline';
 import { fetchTrip, readTrip } from '../lib/tripdata';
 import type { Expense } from '../lib/expenses';
 import { geocodeActivity } from '../lib/geo';
 import ActivitySheet from './ActivitySheet';
+import Bookings from './Bookings';
 import TripForm from './TripForm';
 import Search from './Search';
 import Icon from './Icon';
@@ -21,10 +22,10 @@ const MapTab = lazy(() => import('./tabs/MapTab'));
 export type Tab = 'now' | 'days' | 'map' | 'match' | 'us';
 export type Presence = { tab: Tab; day: string | null; at: number } | null;
 export type TripData = {
-  ctx: Ctx; trip: TripT; days: string[]; acts: Activity[]; captures: Capture[]; plans: Record<string, DayPlan>; ideas: Idea[]; swipes: Swipe[]; messages: Message[]; expenses?: Expense[];
+  ctx: Ctx; trip: TripT; days: string[]; acts: Activity[]; captures: Capture[]; plans: Record<string, DayPlan>; ideas: Idea[]; swipes: Swipe[]; messages: Message[]; expenses?: Expense[]; tickets: Ticket[];
   partnerName: string; partnerHere: Presence;
   go: (tab: Tab, day?: string | null) => void; edit: (a: Activity | 'new', day?: string | null) => void;
-  reload: () => void; toggleDone: (a: Activity) => void;
+  openBookings: () => void; reload: () => void; toggleDone: (a: Activity) => void;
 };
 
 export const TAB_LABEL: Record<Tab, string> = { now: 'Maintenant', days: 'Jours', map: 'Carte', match: 'Match', us: 'Nous' };
@@ -54,6 +55,8 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
   const [messages, setMessages] = useState<Message[]>(copy?.data.messages ?? []);
   const [expenses, setExpenses] = useState<Expense[] | undefined>(copy?.data.expenses);
   const [plans, setPlans] = useState<Record<string, DayPlan>>(() => byDay(copy?.data.plans ?? []));
+  const [tickets, setTickets] = useState<Ticket[]>(copy?.data.tickets ?? []);
+  const [bookings, setBookings] = useState(false);
   const [sheet, setSheet] = useState<{ a: Activity | null; day: string | null } | null>(null);
   const [editTrip, setEditTrip] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -68,6 +71,7 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
     const { data } = got, list = data.acts;
     setAt(got.at);
     setTrip(data.trip);
+    setTickets(data.tickets ?? []);
     setActs(list);
     setCaptures(data.captures);
     setPlans(byDay(data.plans));
@@ -99,6 +103,8 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
       .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses', filter: f }, load)
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'expenses' }, load) // une suppression ne peut pas être filtrée par voyage
       .on('postgres_changes', { event: '*', schema: 'public', table: 'swipes' }, load)
+      // Sans filtre : Supabase ne sait pas filtrer les suppressions (la lecture reste protégée par RLS).
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tickets' }, load)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'trips', filter: `id=eq.${trip.id}` }, load)
       .subscribe();
     return () => { supabase.removeChannel(ch); };
@@ -137,8 +143,8 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
     if (error) setActs((l) => l.map((x) => (x.id === a.id ? a : x))); // non enregistré : on remet comme avant
   };
   const data: TripData = {
-    ctx, trip, days, acts, captures, plans, ideas, swipes, messages, expenses, partnerName, partnerHere, go,
-    edit: (a, d) => setSheet({ a: a === 'new' ? null : a, day: d === undefined ? day : d }), reload: load, toggleDone
+    ctx, trip, days, acts, captures, plans, ideas, swipes, messages, expenses, tickets, partnerName, partnerHere, go,
+    edit: (a, d) => setSheet({ a: a === 'new' ? null : a, day: d === undefined ? day : d }), openBookings: () => setBookings(true), reload: load, toggleDone
   };
   const myVoted = new Set(swipes.filter((s) => s.user_id === me.id).map((s) => s.idea_id));
   const toSwipe = ideas.filter((i) => !i.matched && !myVoted.has(i.id)).length;
@@ -182,7 +188,8 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
         ))}
       </nav>
 
-      {sheet && <ActivitySheet tripId={trip.id} days={days} day={sheet.day} activity={sheet.a} onClose={() => { setSheet(null); load(); }} />}
+      {bookings && <Bookings d={data} onClose={() => setBookings(false)} />}
+      {sheet && <ActivitySheet tripId={trip.id} days={days} day={sheet.day} activity={sheet.a} tickets={tickets.filter((x) => x.activity_id === sheet.a?.id)} onTickets={load} onClose={() => { setSheet(null); load(); }} />}
       {searching && <Search islandId={island.id} tripId={trip.id} onClose={() => { setSearching(false); load(); }} onShow={(_id, d) => { setSearching(false); load(); go('days', d); }} />}
       {editTrip && <TripForm islandId={island.id} trip={trip} onClose={() => setEditTrip(false)} onDeleted={onBack} />}
     </main>
