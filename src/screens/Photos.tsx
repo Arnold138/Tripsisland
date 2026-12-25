@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { readMeta } from '../lib/photo';
 import { useOffline, useRefresh } from '../lib/offline';
 import { authed } from '../lib/tripdata';
+import { fetchPhotos, type AlbumPhoto } from '../lib/album';
 import { supabase, type Photo } from '../lib/supabase';
 
 // Réduit fortement la photo (1280 px max, JPEG 0,7 ≈ 150 à 300 Ko) pour rester dans le stockage gratuit.
@@ -14,21 +15,22 @@ async function compress(file: File): Promise<Blob> {
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('compression'))), 'image/jpeg', 0.7));
 }
 
-export default function Photos({ tripId }: { tripId: string }) {
-  const [photos, setPhotos] = useState<(Photo & { url?: string })[]>([]);
+type Shown = AlbumPhoto & { when?: string };
+
+export default function Photos({ tripId, place }: { tripId: string; place: { lat: number | null; lon: number | null } }) {
+  const [photos, setPhotos] = useState<Shown[]>([]);
   const offline = useOffline();
   const [busy, setBusy] = useState<string | null>(null);
-  const [open, setOpen] = useState<(Photo & { url?: string }) | null>(null);
+  const [open, setOpen] = useState<Shown | null>(null);
 
   const load = useCallback(async () => {
     if (!(await authed())) return;
-    const { data } = await supabase.from('photos').select('*').eq('trip_id', tripId).order('taken_at', { ascending: true, nullsFirst: false });
-    if (!data) return;
-    const list = data as Photo[];
-    if (!list.length) { setPhotos([]); return; }
-    const { data: urls } = await supabase.storage.from('photos').createSignedUrls(list.map((p) => p.path), 3600);
-    setPhotos(list.map((p, i) => ({ ...p, url: urls?.[i]?.signedUrl ?? undefined })));
-  }, [tripId]);
+    const list = await fetchPhotos(tripId).catch(() => null);
+    if (!list) return; // hors ligne : on garde ce qui est affiché
+    const { zoneOf } = await import('../lib/zone');
+    // L'heure affichée est celle du lieu de la photo, pas celle du téléphone.
+    setPhotos(list.map((p) => ({ ...p, when: p.taken_at ? new Date(p.taken_at).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short', timeZone: zoneOf(p, place) }) : undefined })));
+  }, [tripId, place.lat, place.lon]);
 
   useEffect(() => {
     load();
@@ -45,7 +47,7 @@ export default function Photos({ tripId }: { tripId: string }) {
     for (const f of Array.from(files).slice(0, 60)) {
       setBusy(`Envoi ${++done} / ${Math.min(files.length, 60)}…`);
       try {
-        const meta = await readMeta(f);
+        const meta = await readMeta(f, place);
         const blob = await compress(f);
         const path = `${tripId}/${crypto.randomUUID()}.jpg`;
         const up = await supabase.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
@@ -85,7 +87,7 @@ export default function Photos({ tripId }: { tripId: string }) {
         <div role="dialog" aria-label="Photo" style={{ position: 'fixed', inset: 0, zIndex: 30, background: 'rgba(14,14,14,.92)', display: 'flex', flexDirection: 'column', padding: 'calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px)', gap: 12 }}>
           <img src={open.url} alt="" style={{ flex: 1, minHeight: 0, objectFit: 'contain', width: '100%' }} />
           <p className="mono" style={{ color: '#D6D4CD', textAlign: 'center', margin: 0 }}>
-            {open.taken_at ? new Date(open.taken_at).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' }) : 'Date inconnue'}{open.lat != null ? ' · lieu GPS enregistré' : ' · sans lieu GPS'}
+            {open.when ?? 'Date inconnue'}{open.lat != null ? ' · lieu GPS enregistré' : ' · sans lieu GPS'}
           </p>
           <div className="row">
             <button className="btn ghost sm" onClick={() => setOpen(null)}>Fermer</button>

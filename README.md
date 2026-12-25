@@ -2,11 +2,37 @@
 
 Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux téléphones.
 
+## Nouveautés de la version 0.15 — Notifications et Paramètres
+- **Paramètres** (accueil, en haut à droite, ou la cloche dans Nous) : activer les notifications du téléphone et choisir entre messages, matchs et rappels.
+- **Rappels sur ce qui manque** : nuits sans logement, choses à réserver, jours vides, et la veille d'une ouverture de billets. À 18 h, une fois par semaine au plus, tous les trois jours le dernier mois, chaque jour la dernière semaine. Rien ne part s'il ne manque rien.
+- **Une notification quand l'autre t'écrit ou quand vous avez un match**, même app fermée. La toucher ouvre la discussion, ou le jour de l'idée.
+- **À activer une fois sur chaque téléphone** : dans Paramètres. Un bouton envoie un essai.
+- **iPhone** : iOS 16.4 ou plus récent, app ouverte depuis l'écran d'accueil.
+- **Pas de clé dans l'app** : la clé d'envoi est créée côté serveur, dans une table que l'app ne peut pas lire. Le texte est chiffré jusqu'au téléphone.
+- Base : `20261225_v0_15_notifications.sql` puis `20261225_v0_15_rappels.sql` (vérification chaque heure avec pg_cron). Fonction : `push`, déployée sans contrôle JWT automatique (appelée par la base avec un identifiant à usage unique).
+
+## Nouveautés de la version 0.14 — « Maintenant » et Plan B
+- **« Maintenant » suit l'heure** : étape en cours, étape suivante et heure de départ conseillée (trajet estimé). Sans heure de fin dans le programme, une étape est supposée durer 3 h, une excursion 8 h.
+- **Météo du lieu où vous êtes** : température et pluie des prochaines heures (Open-Meteo, gratuit, sans clé). Une alerte prévient si la pluie tombe pendant une étape en extérieur.
+- **Bouton « Plan B »** : s'il pleut ou si vous êtes fatigués, l'app propose vos lieux et idées proches qui conviennent à l'heure. « On y va » l'ajoute à aujourd'hui, avec « Annuler ». Ce qui demande une réservation n'est jamais proposé.
+- **Aucun appel payant pour proposer** : seule une idée choisie est ensuite cherchée une fois sur la carte, comme tout ajout. Rien ne change dans la base.
+
+## Nouveautés de la version 0.13 — Récit du voyage
+- **Raconter le voyage** (Maintenant ou Souvenirs) et **Récit** (Carte) : le globe, puis une étape par jour avec le trajet, les activités faites et vos photos posées à leur place, puis le bilan.
+- Lecture automatique ou étape par étape. Tant que rien n'est fait, on voit le **parcours prévu**.
+- L'heure des photos est celle **du lieu où elles ont été prises**, même si on les ajoute depuis la France.
+
 ## Nouveautés de la version 0.12 — Dépenses à deux
 - **Dépenses**, dans **Maintenant** : montant en yens, qui a payé, et pour qui (nous deux, toi ou l'autre).
 - **Qui doit quoi** : le solde est recalculé en direct sur les deux téléphones ; **Rembourser** le remet à zéro.
 - Base : table `expenses`, lisible et modifiable seulement par les deux membres du voyage.
 - **Sans réseau**, la liste et le solde restent lisibles ; ajouter ou modifier demande du réseau.
+
+## Nouveautés de la version 0.11 — À réserver et billets
+- **« À réserver »** (depuis Maintenant et Jours) : ce qu'il reste à réserver, ce qui ouvre bientôt avec la date des ventes, et ce qui est réservé, en direct chez vous deux.
+- L'état se règle dans la fiche d'une activité. Tant qu'on n'y touche pas, il est déduit des notes (« Réservé sur… », « À réserver »).
+- **Billets et QR codes** : une image ou un PDF joint à l'activité s'ouvre en plein écran depuis sa carte. Stockage privé, 10 Mo par fichier. Les images restent lisibles **sans réseau** une fois l'app ouverte avec du réseau ; un PDF demande du réseau.
+- Base : `supabase/migrations/20261225_v0_11_reservations_billets.sql` (déjà appliquée).
 
 ## Nouveautés de la version 0.10 — Programme hors ligne
 - **Le programme se lit sans réseau** : jours, activités, notes, adresses, idées et messages sont gardés sur chaque téléphone, même si la connexion Google a expiré entre-temps. Un bandeau indique de quand date la copie.

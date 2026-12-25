@@ -3,7 +3,10 @@ import { useOffline, useToday } from '../../lib/offline';
 import Icon from '../Icon';
 import Photos from '../Photos';
 import Expenses from '../Expenses';
+import StoryButton from '../StoryButton';
+import NowHero from '../NowHero';
 import { ActivityCard, LegRow } from './DaysTab';
+import { BookingBar } from '../Bookings';
 import { longDay, type TripData } from '../Trip';
 
 export default function NowTab({ d }: { d: TripData }) {
@@ -20,7 +23,6 @@ export default function NowTab({ d }: { d: TripData }) {
   const done = acts.filter((a) => a.done).sort((a, b) => (b.done_at ?? '').localeCompare(a.done_at ?? ''));
   const focusDay = during ? today : days[0];
   const dayActs = focusDay ? byTime(acts.filter((a) => a.day === focusDay)) : [];
-  const next = during ? dayActs.find((a) => !a.done) : null;
   const others = d.messages.filter((m) => m.user_id !== ctx.me.id);
   const lastMsg = others[others.length - 1];
 
@@ -38,13 +40,7 @@ export default function NowTab({ d }: { d: TripData }) {
         </div>
       )}
 
-      {during && (
-        <div className="hero">
-          <p className="mono" style={{ color: '#B9B8B2', margin: 0 }}>Aujourd’hui · Jour {days.indexOf(today) + 1}</p>
-          <p className="big" style={{ fontSize: 40 }}>{next ? 'Prochaine étape' : 'Journée terminée'}</p>
-          {next && <p style={{ margin: 0, color: '#fff', fontSize: 20, fontWeight: 600 }}>{next.time ? next.time + ' · ' : ''}{next.title}</p>}
-        </div>
-      )}
+      {during && !past && <NowHero d={d} today={today} />}
 
       {past && (
         <div className="hero">
@@ -64,6 +60,7 @@ export default function NowTab({ d }: { d: TripData }) {
           <b>{acts.filter((a) => !a.day).length}</b> lieu{acts.filter((a) => !a.day).length > 1 ? 'x' : ''} à placer dans un jour <span>Organiser ›</span>
         </button>
       )}
+      {!past && <BookingBar d={d} />}
       {!past && (
         <div className="shortcuts">
           <button disabled={offline} onClick={() => d.edit('new', firstEmpty ?? focusDay ?? null)}><Icon name="plus" /><b>Ajouter</b><span>{firstEmpty ? `Jour ${days.indexOf(firstEmpty) + 1} est vide` : 'une activité'}</span></button>
@@ -85,6 +82,8 @@ export default function NowTab({ d }: { d: TripData }) {
         </>
       )}
 
+      {(past || during) && <StoryButton d={d} />}
+
       <div className="sec-head"><h2>Ce qu’on a fait</h2><span className="mono">{done.length}</span></div>
       {done.length === 0 ? (
         <div className="empty"><p>Touchez « C’est fait » sur une activité : elle arrive ici, avec la date.</p></div>
@@ -101,7 +100,7 @@ export default function NowTab({ d }: { d: TripData }) {
       )}
 
       <div className="sec-head"><h2>Photos souvenirs</h2></div>
-      <Photos tripId={trip.id} />
+      <Photos tripId={trip.id} place={trip} />
     </section>
   );
 }

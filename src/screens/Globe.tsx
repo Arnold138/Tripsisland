@@ -3,6 +3,9 @@ import maplibregl, { type GeoJSONSource } from 'maplibre-gl';
 import { cosyStyle } from '../lib/mapstyle';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
+/** Point de départ des arcs : le centre de la France. */
+export const HOME = { lat: 46.6, lon: 2.3 };
+
 export type GlobePin = { id: string; name: string; lat: number; lon: number; color: string };
 type Props = {
   pins: GlobePin[];
@@ -13,7 +16,7 @@ type Props = {
 };
 
 // Arc (grand cercle) entre la maison et la destination.
-function arc(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
+export function arc(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
   const R = Math.PI / 180;
   const v = (p: { lat: number; lon: number }) => [Math.cos(p.lat * R) * Math.cos(p.lon * R), Math.cos(p.lat * R) * Math.sin(p.lon * R), Math.sin(p.lat * R)];
   const A = v(a), B = v(b);
@@ -41,7 +44,7 @@ function pinEl(p: GlobePin, onPick?: (id: string) => void) {
   return el;
 }
 
-export default function Globe({ pins, photos, focus, onPick, home = { lat: 46.6, lon: 2.3 } }: Props) {
+export default function Globe({ pins, photos, focus, onPick, home = HOME }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const markers = useRef<maplibregl.Marker[]>([]);
