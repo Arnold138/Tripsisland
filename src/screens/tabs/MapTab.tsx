@@ -5,6 +5,7 @@ import { cosyStyle } from '../../lib/mapstyle';
 import { byTime, daysUntil, estimateLeg, fmtMin } from '../../lib/logic';
 import { useOffline } from '../../lib/offline';
 import type { Activity } from '../../lib/supabase';
+import StoryButton from '../StoryButton';
 import { ActivityCard } from './DaysTab';
 import { shortDay, type TripData } from '../Trip';
 
@@ -97,6 +98,7 @@ export default function MapTab({ d, day, setDay }: { d: TripData; day: string | 
             {pts.length ? `${pts.length} lieu${pts.length > 1 ? 'x' : ''}${legMin ? ` · ≈ ${fmtMin(legMin)} de trajets` : ''}` : 'Aucun lieu ce jour-là'}
             {missing > 0 && ` · ${missing} sans adresse`}
           </p>
+          <StoryButton d={d} compact />
         </div>
       </div>
       {selected ? (

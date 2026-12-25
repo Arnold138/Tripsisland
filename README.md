@@ -2,6 +2,11 @@
 
 Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux téléphones.
 
+## Nouveautés de la version 0.13 — Récit du voyage
+- **Raconter le voyage** (Maintenant ou Souvenirs) et **Récit** (Carte) : le globe, puis une étape par jour avec le trajet, les activités faites et vos photos posées à leur place, puis le bilan.
+- Lecture automatique ou étape par étape. Tant que rien n'est fait, on voit le **parcours prévu**.
+- L'heure des photos est celle **du lieu où elles ont été prises**, même si on les ajoute depuis la France.
+
 ## Nouveautés de la version 0.12 — Dépenses à deux
 - **Dépenses**, dans **Maintenant** : montant en yens, qui a payé, et pour qui (nous deux, toi ou l'autre).
 - **Qui doit quoi** : le solde est recalculé en direct sur les deux téléphones ; **Rembourser** le remet à zéro.
