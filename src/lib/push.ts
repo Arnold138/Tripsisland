@@ -106,6 +106,18 @@ export async function keepPush(userId: string): Promise<void> {
   try { await subscribe(await pushKey()); } catch { /* sans réseau : on réessaiera à la prochaine ouverture */ }
 }
 
+export type PushPrefs = { messages: boolean; matches: boolean; reminders: boolean };
+/** Choix du compte ; sans ligne en base, tout est activé. */
+export async function readPrefs(userId: string): Promise<PushPrefs> {
+  const { data, error } = await supabase.from('push_prefs').select('messages,matches,reminders').eq('user_id', userId).maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data as PushPrefs | null) ?? { messages: true, matches: true, reminders: true };
+}
+export async function savePrefs(userId: string, p: PushPrefs): Promise<void> {
+  const { error } = await supabase.from('push_prefs').upsert({ user_id: userId, ...p });
+  if (error) throw new Error(error.message);
+}
+
 export async function testPush(): Promise<boolean> {
   return !(await supabase.rpc('test_push')).error;
 }

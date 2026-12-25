@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useOffline } from '../../lib/offline';
 import Icon from '../Icon';
-import PushSheet from '../PushSheet';
+import Settings from '../Settings';
 import { shortDay, TAB_LABEL, type TripData } from '../Trip';
 
 type Item = { id: string; at: string; who: string; kind: 'msg' | 'event'; text: string; msgId?: string };
@@ -58,7 +58,7 @@ export default function UsTab({ d }: { d: TripData }) {
           <small>{partnerHere ? `Dans l’app · regarde ${TAB_LABEL[partnerHere.tab]}${partnerHere.day ? ', ' + shortDay(partnerHere.day) : ''}` : lastSeen ? `Vue ${ago(lastSeen)}` : 'Pas encore venue dans ce voyage'}</small>
         </span>
         {partnerHere && <button className="pill" onClick={() => d.go(partnerHere.tab, partnerHere.day ?? undefined)}><Icon name="eye" size={16} /> Voir</button>}
-        <button className="icon-btn" onClick={() => setBell(true)} aria-label="Notifications"><Icon name="bell" /></button>
+        <button className="icon-btn" onClick={() => setBell(true)} aria-label="Paramètres des notifications"><Icon name="bell" /></button>
       </div>
 
       <div className="feed" aria-live="polite">
@@ -78,7 +78,7 @@ export default function UsTab({ d }: { d: TripData }) {
         <input className="input" placeholder={`Écrire à ${partnerName}…`} value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} aria-label={`Message à ${partnerName}`} />
         <button className="icon-btn dark" disabled={offline || !text.trim() || sending} aria-label="Envoyer"><Icon name="send" /></button>
       </form>
-      {bell && <PushSheet userId={me.id} partnerName={partnerName} onClose={() => setBell(false)} />}
+      {bell && <Settings userId={me.id} partnerName={partnerName} onClose={() => setBell(false)} />}
       {err && <p className="err" role="alert">{err}</p>}
     </section>
   );
