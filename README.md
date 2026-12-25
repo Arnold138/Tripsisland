@@ -2,6 +2,11 @@
 
 Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux téléphones.
 
+## Nouveautés de la version 0.12 — Dépenses à deux
+- **Dépenses**, dans **Maintenant** : montant en yens, qui a payé, et pour qui (nous deux, toi ou l'autre).
+- **Qui doit quoi** : le solde est recalculé en direct sur les deux téléphones ; **Rembourser** le remet à zéro.
+- Base : table `expenses`, lisible et modifiable seulement par les deux membres du voyage.
+
 ## Nouveautés de la version 0.9 — Lieux depuis un lien ou une capture
 - **Rechercher** accepte un **lien X** ou une **capture d'écran** (Instagram, TikTok…) : l'IA repère les lieux, Google les vérifie, et vous validez chaque lieu d'un appui.
 - Un lien Instagram seul est gardé en attente d'une capture : Instagram interdit la lecture automatique de ses pages.

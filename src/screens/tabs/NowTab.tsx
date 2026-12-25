@@ -1,6 +1,7 @@
 import { byTime, daysUntil } from '../../lib/logic';
 import Icon from '../Icon';
 import Photos from '../Photos';
+import Expenses from '../Expenses';
 import { ActivityCard, LegRow } from './DaysTab';
 import { longDay, type TripData } from '../Trip';
 
@@ -69,6 +70,8 @@ export default function NowTab({ d }: { d: TripData }) {
           <button onClick={() => d.go('us')}><Icon name="chat" /><b>{partnerName}</b><span>{lastMsg ? '« ' + lastMsg.body.slice(0, 22) + (lastMsg.body.length > 22 ? '… »' : ' »') : 'lui écrire'}</span></button>
         </div>
       )}
+
+      <Expenses d={d} past={past} />
 
       {!past && focusDay && (
         <>
