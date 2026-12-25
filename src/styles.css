@@ -408,3 +408,17 @@ button { cursor: pointer; }
 .planb > b { font-size: 18px; letter-spacing: -.02em; line-height: 1.2; overflow-wrap: anywhere; }
 .planb .m { font-size: 14px; line-height: 1.4; color: var(--muted); }
 .planb .clamp { flex: none; }
+
+/* v0.15 : paramètres */
+.switches { background: var(--surface); border-radius: 20px; overflow: hidden; flex: none; }
+.switch { width: 100%; border: 0; background: none; display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 60px; text-align: left; color: var(--ink); }
+.switch + .switch { border-top: 1px solid var(--line); }
+.switch > span { flex: 1; }
+.switch b { display: block; font-size: 16px; }
+.switch small { display: block; font-size: 13px; color: var(--muted); }
+.switch i { flex: none; width: 50px; height: 30px; border-radius: 999px; background: #8E8C84; position: relative; transition: background .15s; }
+.switch i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.switch[aria-checked='true'] i { background: var(--ok-text); }
+.switch[aria-checked='true'] i::after { transform: translateX(20px); }
+.switch:disabled { opacity: .5; }
+@media (prefers-reduced-motion: reduce) { .switch i, .switch i::after { transition: none; } }

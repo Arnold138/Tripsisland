@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { storedUserId, supabase, type Island, type Profile, type Trip } from './lib/supabase';
 import { rememberInviteFromUrl, takePendingInvite } from './lib/logic';
 import { clearSnapshots, readSnapshot, refreshAll, useOffline, useRefresh, writeSnapshot } from './lib/offline';
-import { authed } from './lib/tripdata';
+import { authed, readTrip } from './lib/tripdata';
 import { forgetTickets } from './lib/tickets';
+import { clearNotifications, keepPush, onOpenRequest, rememberOpenFromUrl, type OpenRequest } from './lib/push';
 import Login from './screens/Login';
 import IslandScreen from './screens/Island';
 import Tastes from './screens/Tastes';
@@ -11,6 +12,7 @@ import Home from './screens/Home';
 import TripScreen, { type Tab } from './screens/Trip';
 
 rememberInviteFromUrl();
+rememberOpenFromUrl();
 
 type IslandCopy = { island: Island; profiles: Profile[] };
 
@@ -25,7 +27,9 @@ export default function App() {
   const offline = useOffline();
   const [joinError, setJoinError] = useState<string | null>(null);
   const [view, setView] = useState<'home' | 'tastes'>('home');
-  const [openTrip, setOpenTrip] = useState<{ trip: Trip; tab?: Tab; day?: string | null } | null>(null);
+  const [openTrip, setOpenTrip] = useState<{ trip: Trip; tab?: Tab; day?: string | null; n?: number } | null>(null);
+  const [asked, setAsked] = useState<OpenRequest | null>(null); // notification touchée
+  const opens = useRef(0);
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((e, s) => {
@@ -75,6 +79,29 @@ export default function App() {
     return () => { supabase.removeChannel(ch); };
   }, [islandId, load]);
 
+  // Notifications : abonnement tenu à jour, et ouverture du bon écran quand on en touche une.
+  useEffect(() => { if (userId && islandId) keepPush(userId); }, [userId, islandId]);
+  useEffect(() => {
+    const clear = () => { if (document.visibilityState === 'visible') clearNotifications(); };
+    clear();
+    document.addEventListener('visibilitychange', clear);
+    const stop = onOpenRequest(setAsked);
+    return () => { document.removeEventListener('visibilitychange', clear); stop(); };
+  }, []);
+  useEffect(() => {
+    if (!asked || !userId || !islandId) return;
+    let live = true;
+    const show = (trip: Trip | null | undefined) => {
+      if (!live) return;
+      setAsked(null);
+      if (trip) { setView('home'); setOpenTrip({ trip, tab: asked.tab, day: asked.day ?? (asked.tab === 'days' ? null : undefined), n: ++opens.current }); }
+    };
+    const kept = readTrip(userId, asked.trip)?.data.trip;
+    if (kept) show(kept);
+    else supabase.from('trips').select('*').eq('id', asked.trip).maybeSingle().then(({ data }) => show(data as Trip | null));
+    return () => { live = false; };
+  }, [asked, userId, islandId]);
+
   if (userId === undefined) return null;
   if (!userId) return <Login />;
   if (island === undefined) return offline ? (
@@ -91,6 +118,6 @@ export default function App() {
 
   const ctx: Ctx = { me, partner, island, reload: load };
   if (view === 'tastes' || me.tastes.length === 0) return <Tastes ctx={ctx} onDone={() => setView('home')} />;
-  if (openTrip) return <TripScreen key={openTrip.trip.id + (openTrip.tab ?? '') + (openTrip.day ?? '')} ctx={ctx} trip={openTrip.trip} initialTab={openTrip.tab} initialDay={openTrip.day} onBack={() => setOpenTrip(null)} />;
+  if (openTrip) return <TripScreen key={openTrip.trip.id + (openTrip.tab ?? '') + (openTrip.day ?? '') + (openTrip.n ?? '')} ctx={ctx} trip={openTrip.trip} initialTab={openTrip.tab} initialDay={openTrip.day} onBack={() => setOpenTrip(null)} />;
   return <Home ctx={ctx} onTastes={() => setView('tastes')} onOpen={(trip, tab, day) => setOpenTrip({ trip, tab, day })} />;
 }
