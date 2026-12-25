@@ -1,11 +1,15 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase, type Activity, type Capture, type DayPlan, type Idea, type Message, type Swipe, type Trip as TripT } from '../lib/supabase';
 import { tripDays } from '../lib/logic';
+import { useOffline, useRefresh, useToday } from '../lib/offline';
+import { fetchTrip, readTrip } from '../lib/tripdata';
+import type { Expense } from '../lib/expenses';
 import { geocodeActivity } from '../lib/geo';
 import ActivitySheet from './ActivitySheet';
 import TripForm from './TripForm';
 import Search from './Search';
 import Icon from './Icon';
+import OfflineBar from './OfflineBar';
 import NowTab from './tabs/NowTab';
 import DaysTab from './tabs/DaysTab';
 import MatchTab from './tabs/MatchTab';
@@ -17,7 +21,7 @@ const MapTab = lazy(() => import('./tabs/MapTab'));
 export type Tab = 'now' | 'days' | 'map' | 'match' | 'us';
 export type Presence = { tab: Tab; day: string | null; at: number } | null;
 export type TripData = {
-  ctx: Ctx; trip: TripT; days: string[]; acts: Activity[]; captures: Capture[]; plans: Record<string, DayPlan>; ideas: Idea[]; swipes: Swipe[]; messages: Message[];
+  ctx: Ctx; trip: TripT; days: string[]; acts: Activity[]; captures: Capture[]; plans: Record<string, DayPlan>; ideas: Idea[]; swipes: Swipe[]; messages: Message[]; expenses?: Expense[];
   partnerName: string; partnerHere: Presence;
   go: (tab: Tab, day?: string | null) => void; edit: (a: Activity | 'new', day?: string | null) => void;
   reload: () => void; toggleDone: (a: Activity) => void;
@@ -27,23 +31,29 @@ export const TAB_LABEL: Record<Tab, string> = { now: 'Maintenant', days: 'Jours'
 export const longDay = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 export const shortDay = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }).replace('.', '');
 
+const byDay = (l: DayPlan[]): Record<string, DayPlan> => Object.fromEntries(l.map((x) => [x.day, x]));
+
 export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDay }: { ctx: Ctx; trip: TripT; onBack: () => void; initialTab?: Tab; initialDay?: string | null }) {
   const { me, partner, island } = ctx;
+  const [copy] = useState(() => readTrip(me.id, initial.id)); // affichée tout de suite, même sans réseau
+  const [at, setAt] = useState<string | null>(copy?.at ?? null);
+  const offline = useOffline();
+  const today = useToday();
   const [trip, setTrip] = useState(initial);
   const [tab, setTab] = useState<Tab>(initialTab ?? 'now');
   const days = useMemo(() => tripDays(trip.start_date, trip.end_date), [trip.start_date, trip.end_date]);
   const [day, setDay] = useState<string | null>(() => {
     if (initialDay !== undefined) return initialDay;
-    const today = new Date().toISOString().slice(0, 10);
     const all = tripDays(initial.start_date, initial.end_date);
     return all.includes(today) ? today : all[0] ?? null;
   });
-  const [acts, setActs] = useState<Activity[]>([]);
-  const [captures, setCaptures] = useState<Capture[]>([]);
-  const [ideas, setIdeas] = useState<Idea[]>([]);
-  const [swipes, setSwipes] = useState<Swipe[]>([]);
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [plans, setPlans] = useState<Record<string, DayPlan>>({});
+  const [acts, setActs] = useState<Activity[]>(copy?.data.acts ?? []);
+  const [captures, setCaptures] = useState<Capture[]>(copy?.data.captures ?? []);
+  const [ideas, setIdeas] = useState<Idea[]>(copy?.data.ideas ?? []);
+  const [swipes, setSwipes] = useState<Swipe[]>(copy?.data.swipes ?? []);
+  const [messages, setMessages] = useState<Message[]>(copy?.data.messages ?? []);
+  const [expenses, setExpenses] = useState<Expense[] | undefined>(copy?.data.expenses);
+  const [plans, setPlans] = useState<Record<string, DayPlan>>(() => byDay(copy?.data.plans ?? []));
   const [sheet, setSheet] = useState<{ a: Activity | null; day: string | null } | null>(null);
   const [editTrip, setEditTrip] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -53,36 +63,29 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
   const partnerName = partner?.name?.split(' ')[0] ?? 'ton binôme';
 
   const load = useCallback(async () => {
-    const [t, a, i, m, p, c] = await Promise.all([
-      supabase.from('trips').select('*').eq('id', trip.id).single(),
-      supabase.from('activities').select('*').eq('trip_id', trip.id),
-      supabase.from('ideas').select('*').eq('trip_id', trip.id).order('created_at'),
-      supabase.from('messages').select('*').eq('trip_id', trip.id).order('created_at', { ascending: false }).limit(150),
-      supabase.from('day_plans').select('trip_id,day,city,why').eq('trip_id', trip.id),
-      supabase.from('captures').select('*').eq('trip_id', trip.id).in('status', ['waiting', 'pending']).order('created_at', { ascending: false })
-    ]);
-    setPlans(Object.fromEntries(((p.data ?? []) as DayPlan[]).map((x) => [x.day, x])));
-    setCaptures((c.data ?? []) as Capture[]);
-    if (t.data) setTrip(t.data as TripT);
-    const list = (a.data ?? []) as Activity[];
+    const got = await fetchTrip(me.id, trip.id);
+    if (!got) return; // pas de réseau : on garde la copie affichée
+    const { data } = got, list = data.acts;
+    setAt(got.at);
+    setTrip(data.trip);
     setActs(list);
-    const il = (i.data ?? []) as Idea[];
-    setIdeas(il);
-    setMessages(((m.data ?? []) as Message[]).reverse());
-    if (il.length) {
-      const { data } = await supabase.from('swipes').select('idea_id,user_id,vote,created_at').in('idea_id', il.map((x) => x.id));
-      setSwipes((data ?? []) as Swipe[]);
-    }
+    setCaptures(data.captures);
+    setPlans(byDay(data.plans));
+    setIdeas(data.ideas);
+    setSwipes(data.swipes);
+    setMessages(data.messages);
+    setExpenses(data.expenses);
     // Les lieux pas encore placés sur la carte sont cherchés une seule fois (5 max à la fois).
     if (!geoBusy.current) {
       const todo = list.filter((x) => x.lat == null && !x.geo_tried).slice(0, 5);
       if (todo.length) {
         geoBusy.current = true;
-        for (const x of todo) await geocodeActivity(x, t.data?.title ?? trip.title).catch(() => false);
+        for (const x of todo) await geocodeActivity(x, data.trip.title).catch(() => false);
         geoBusy.current = false;
       }
     }
-  }, [trip.id, trip.title]);
+  }, [trip.id, me.id]);
+  useRefresh(load);
 
   useEffect(() => {
     load();
@@ -93,35 +96,48 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
       .on('postgres_changes', { event: '*', schema: 'public', table: 'ideas', filter: f }, load)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter: f }, load)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'day_plans', filter: f }, load)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses', filter: f }, load)
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'expenses' }, load) // une suppression ne peut pas être filtrée par voyage
       .on('postgres_changes', { event: '*', schema: 'public', table: 'swipes' }, load)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'trips', filter: `id=eq.${trip.id}` }, load)
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [trip.id, load]);
 
+  const partnerId = partner?.id;
   // Présence en direct : chacun voit où est l'autre dans l'app.
   useEffect(() => {
     const ch = supabase.channel('here-' + trip.id, { config: { presence: { key: me.id } } });
     ch.on('presence', { event: 'sync' }, () => {
       const st = ch.presenceState<{ tab: Tab; day: string | null; at: number }>();
-      const p = partner ? st[partner.id]?.[0] : undefined;
+      const p = partnerId ? st[partnerId]?.[0] : undefined;
       setPartnerHere(p ? { tab: p.tab, day: p.day, at: p.at } : null);
     }).subscribe((s) => { if (s === 'SUBSCRIBED') ch.track({ tab: 'now', day: null, at: Date.now() }); });
     presence.current = ch;
     supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', me.id).then(() => {});
     return () => { supabase.removeChannel(ch); presence.current = null; };
-  }, [trip.id, me.id, partner]);
+  }, [trip.id, me.id, partnerId]);
   useEffect(() => { presence.current?.track({ tab, day: tab === 'days' || tab === 'map' ? day : null, at: Date.now() }); }, [tab, day]);
 
   useEffect(() => { if (day && days.length && !days.includes(day)) setDay(days[0]); }, [days, day]);
 
+  // Après minuit, l'écran resté sur « aujourd'hui » passe au jour suivant.
+  const lastToday = useRef(today);
+  useEffect(() => {
+    const before = lastToday.current;
+    lastToday.current = today;
+    if (before !== today && days.includes(today)) setDay((d) => (d === before ? today : d));
+  }, [today, days]);
+
   const go = (t: Tab, d?: string | null) => { if (d !== undefined) setDay(d); setTab(t); window.scrollTo({ top: 0 }); };
   const toggleDone = async (a: Activity) => {
+    if (offline) return;
     setActs((l) => l.map((x) => (x.id === a.id ? { ...x, done: !a.done, done_at: a.done ? null : new Date().toISOString() } : x))); // réponse immédiate
-    await supabase.from('activities').update({ done: !a.done, done_at: a.done ? null : new Date().toISOString() }).eq('id', a.id);
+    const { error } = await supabase.from('activities').update({ done: !a.done, done_at: a.done ? null : new Date().toISOString() }).eq('id', a.id);
+    if (error) setActs((l) => l.map((x) => (x.id === a.id ? a : x))); // non enregistré : on remet comme avant
   };
   const data: TripData = {
-    ctx, trip, days, acts, captures, plans, ideas, swipes, messages, partnerName, partnerHere, go,
+    ctx, trip, days, acts, captures, plans, ideas, swipes, messages, expenses, partnerName, partnerHere, go,
     edit: (a, d) => setSheet({ a: a === 'new' ? null : a, day: d === undefined ? day : d }), reload: load, toggleDone
   };
   const myVoted = new Set(swipes.filter((s) => s.user_id === me.id).map((s) => s.idea_id));
@@ -139,10 +155,11 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
         <button className={'here' + (partnerHere ? ' on' : '')} onClick={() => go('us')} aria-label={partnerHere ? `${partnerName} est dans l'app` : `${partnerName} n'est pas connectée`}>
           <span className="avatar sm" style={{ background: 'var(--partner)' }}>{partnerName[0]?.toUpperCase()}</span>
         </button>
-        <button className="icon-btn" onClick={() => setSearching(true)} aria-label="Rechercher un lieu à ajouter"><Icon name="search" /></button>
-        <button className="icon-btn" onClick={() => setEditTrip(true)} aria-label="Modifier le voyage"><Icon name="edit" /></button>
+        <button className="icon-btn" disabled={offline} onClick={() => setSearching(true)} aria-label="Rechercher un lieu à ajouter"><Icon name="search" /></button>
+        <button className="icon-btn" disabled={offline} onClick={() => setEditTrip(true)} aria-label="Modifier le voyage"><Icon name="edit" /></button>
       </header>
-      {partnerHere && (
+      <OfflineBar at={at} />
+      {partnerHere && !offline && (
         <button className="here-bar" onClick={() => go(partnerHere.tab, partnerHere.day ?? day)}>
           <i /> {partnerName} est là · {TAB_LABEL[partnerHere.tab]}{partnerHere.day ? ' · ' + shortDay(partnerHere.day) : ''} <span>Rejoindre ›</span>
         </button>

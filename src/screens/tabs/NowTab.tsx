@@ -1,4 +1,5 @@
 import { byTime, daysUntil } from '../../lib/logic';
+import { useOffline, useToday } from '../../lib/offline';
 import Icon from '../Icon';
 import Photos from '../Photos';
 import Expenses from '../Expenses';
@@ -7,7 +8,8 @@ import { longDay, type TripData } from '../Trip';
 
 export default function NowTab({ d }: { d: TripData }) {
   const { trip, days, acts, ideas, swipes, ctx, partnerName } = d;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = useToday();
+  const offline = useOffline();
   const until = trip.start_date ? daysUntil(trip.start_date) : null;
   const during = days.includes(today);
   const past = trip.status === 'past' || (trip.end_date != null && daysUntil(trip.end_date) < 0);
@@ -64,7 +66,7 @@ export default function NowTab({ d }: { d: TripData }) {
       )}
       {!past && (
         <div className="shortcuts">
-          <button onClick={() => d.edit('new', firstEmpty ?? focusDay ?? null)}><Icon name="plus" /><b>Ajouter</b><span>{firstEmpty ? `Jour ${days.indexOf(firstEmpty) + 1} est vide` : 'une activité'}</span></button>
+          <button disabled={offline} onClick={() => d.edit('new', firstEmpty ?? focusDay ?? null)}><Icon name="plus" /><b>Ajouter</b><span>{firstEmpty ? `Jour ${days.indexOf(firstEmpty) + 1} est vide` : 'une activité'}</span></button>
           <button onClick={() => d.go('match')}><Icon name="heart" /><b>Idées</b><span>{toSwipe ? `${toSwipe} à swiper` : 'en proposer'}</span></button>
           <button onClick={() => d.go('map', focusDay ?? null)}><Icon name="map" /><b>Carte</b><span>{(() => { const n = acts.filter((a) => a.lat != null).length; return n > 1 ? `${n} lieux placés` : n ? '1 lieu placé' : 'aucun lieu'; })()}</span></button>
           <button onClick={() => d.go('us')}><Icon name="chat" /><b>{partnerName}</b><span>{lastMsg ? '« ' + lastMsg.body.slice(0, 22) + (lastMsg.body.length > 22 ? '… »' : ' »') : 'lui écrire'}</span></button>
@@ -92,7 +94,7 @@ export default function NowTab({ d }: { d: TripData }) {
             <li key={a.id}>
               <Icon name="check" size={16} />
               <span style={{ flex: 1, minWidth: 0 }}><b>{a.title}</b><small>{a.day ? longDay(a.day) : ''}{a.done_at ? ' · coché le ' + new Date(a.done_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : ''}</small></span>
-              <button onClick={() => d.toggleDone(a)} aria-label={`Remettre « ${a.title} » à faire`}><Icon name="undo" size={16} /></button>
+              <button disabled={offline} onClick={() => d.toggleDone(a)} aria-label={`Remettre « ${a.title} » à faire`}><Icon name="undo" size={16} /></button>
             </li>
           ))}
         </ul>

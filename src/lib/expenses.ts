@@ -15,10 +15,6 @@ export function parseYen(input: string): number | null {
   return n >= 1 && n <= MAX_YEN ? n : null;
 }
 
-/** Date du téléphone (AAAA-MM-JJ), et non la date UTC. */
-export const localDay = (d = new Date()) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
 /**
  * Solde vu par `me`, en yens entiers : positif = l'autre me doit, négatif = je lui dois.
  * Les moitiés sont additionnées avant l'arrondi, donc les deux téléphones affichent le même montant.

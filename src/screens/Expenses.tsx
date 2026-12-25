@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { balance, byDay, localDay, parseYen, totals, yen, type Expense } from '../lib/expenses';
+import { balance, byDay, parseYen, totals, yen, type Expense } from '../lib/expenses';
+import { localDay } from '../lib/logic';
+import { useOffline } from '../lib/offline';
 import Icon from './Icon';
 import { longDay, type TripData } from './Trip';
 
@@ -8,46 +10,26 @@ type Draft = { e: Expense | null; kind: Expense['kind'] };
 
 /** Barre « Dépenses » de l'onglet Maintenant, avec son écran complet et sa fiche d'ajout. */
 export default function Expenses({ d, past }: { d: TripData; past: boolean }) {
-  const { trip, ctx, partnerName } = d;
+  const { ctx, partnerName } = d;
   const me = ctx.me.id;
-  const [list, setList] = useState<Expense[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const list = d.expenses;
+  const offline = useOffline();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
-
-  const load = useCallback(async () => {
-    const { data, error } = await supabase.from('expenses').select('*').eq('trip_id', trip.id);
-    setFailed(!!error);
-    if (!error) setList(data as Expense[]);
-  }, [trip.id]);
-
-  useEffect(() => {
-    load();
-    const filter = `trip_id=eq.${trip.id}`;
-    const ch = supabase.channel('expenses-' + trip.id)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'expenses', filter }, load)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'expenses', filter }, load)
-      // Supabase ne sait pas filtrer les suppressions par voyage.
-      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'expenses' }, load)
-      .subscribe();
-    const back = () => { if (document.visibilityState === 'visible') load(); };
-    document.addEventListener('visibilitychange', back);
-    return () => { supabase.removeChannel(ch); document.removeEventListener('visibilitychange', back); };
-  }, [trip.id, load]);
 
   if (past && !list?.length) return null;
 
   const bal = balance(list ?? [], me);
   const t = totals(list ?? [], me);
   const verdict = bal > 0 ? `${partnerName} te doit` : bal < 0 ? `Tu dois à ${partnerName}` : 'Vous êtes quittes';
-  const summary = !list ? (failed ? 'Indisponibles pour le moment' : 'Chargement…')
+  const summary = !list ? (offline ? 'Pas encore enregistrées sur ce téléphone' : 'Chargement…')
     : !list.length ? 'Notez qui paie quoi, en yens' : bal ? `${verdict} ${yen(Math.abs(bal))}` : verdict;
 
   return (
     <>
       <div className="exp-bar">
         <button className="exp-open" onClick={() => setOpen(true)}><b>Dépenses</b><span>{summary}</span></button>
-        <button className="icon-btn dark" onClick={() => setDraft({ e: null, kind: 'expense' })} aria-label="Ajouter une dépense"><Icon name="plus" /></button>
+        <button className="icon-btn dark" disabled={offline} onClick={() => setDraft({ e: null, kind: 'expense' })} aria-label="Ajouter une dépense"><Icon name="plus" /></button>
       </div>
 
       {open && (
@@ -57,7 +39,8 @@ export default function Expenses({ d, past }: { d: TripData; past: boolean }) {
             <button className="icon-btn" onClick={() => setOpen(false)} aria-label="Fermer les dépenses"><span aria-hidden="true" style={{ fontSize: 20 }}>✕</span></button>
           </header>
 
-          {failed && <p className="err" role="alert">{list ? 'Pas de réseau : ces montants ne sont peut-être pas à jour.' : 'Dépenses indisponibles pour le moment.'} <button className="link-btn" onClick={load}>Réessayer</button></p>}
+          {offline && <p className="offline-bar" role="status" style={{ margin: 0 }}><i aria-hidden="true" /><span><b>Pas de réseau.</b> Ces montants ne sont peut-être pas à jour.</span></p>}
+          {!list && <div className="empty"><p>{summary}</p></div>}
           {list && (
             <>
               <div className="hero">
@@ -68,8 +51,8 @@ export default function Expenses({ d, past }: { d: TripData; past: boolean }) {
                 <p className="mono" style={{ color: '#B9B8B2', margin: 0 }}>Total du voyage : {yen(t.all)}</p>
               </div>
               <div className="row">
-                {bal !== 0 && <button className="pill" onClick={() => setDraft({ e: null, kind: 'refund' })}><Icon name="undo" size={18} /> Rembourser</button>}
-                <button className="pill dark" onClick={() => setDraft({ e: null, kind: 'expense' })}><Icon name="plus" size={18} /> Dépense</button>
+                {bal !== 0 && <button className="pill" disabled={offline} onClick={() => setDraft({ e: null, kind: 'refund' })}><Icon name="undo" size={18} /> Rembourser</button>}
+                <button className="pill dark" disabled={offline} onClick={() => setDraft({ e: null, kind: 'expense' })}><Icon name="plus" size={18} /> Dépense</button>
               </div>
               {list.length === 0 && <div className="empty"><p>Ajoutez une dépense : l’app calcule qui doit combien à l’autre.</p></div>}
               {byDay(list).map((g) => (
@@ -77,7 +60,7 @@ export default function Expenses({ d, past }: { d: TripData; past: boolean }) {
                   <div className="sec-head"><h2 className="exp-day">{longDay(g.day)}</h2>{g.total > 0 && <span className="mono">{yen(g.total)}</span>}</div>
                   <ul className="exp-list">
                     {g.items.map((x) => (
-                      <li key={x.id}><button onClick={() => setDraft({ e: x, kind: x.kind })}>
+                      <li key={x.id}><button disabled={offline} onClick={() => setDraft({ e: x, kind: x.kind })}>
                         <i className={x.paid_by === me ? '' : 'partner'} />
                         <span><b>{x.title}</b><small>{describe(x, me, partnerName)}</small></span>
                         <strong>{yen(x.amount)}</strong>
@@ -90,7 +73,7 @@ export default function Expenses({ d, past }: { d: TripData; past: boolean }) {
           )}
         </div>
       )}
-      {draft && <ExpenseSheet d={d} draft={draft} bal={bal} onClose={() => setDraft(null)} onSaved={() => { setDraft(null); load(); }} />}
+      {draft && <ExpenseSheet d={d} draft={draft} bal={bal} onClose={() => setDraft(null)} onSaved={() => { setDraft(null); d.reload(); }} />}
     </>
   );
 }

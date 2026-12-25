@@ -3,6 +3,7 @@ import { supabase, type Capture } from '../lib/supabase';
 import { analyze, toActivity } from '../lib/captures';
 import { mapsLink, sourceName } from '../lib/logic';
 import { shortAddr } from './tabs/DaysTab';
+import { useOffline } from '../lib/offline';
 import Icon from './Icon';
 
 /** Bouton qui ouvre la photothèque pour choisir une capture d'écran. */
@@ -19,7 +20,9 @@ export function CaptureButton({ label, onPick, disabled, className = 'pill' }: {
 
 /** Ce que l'IA a trouvé dans un post : on ajoute ou on ignore chaque lieu d'un appui. */
 export default function CaptureCard({ capture, onChange }: { capture: Capture; onChange: (c: Capture) => void }) {
-  const [busy, setBusy] = useState(false);
+  const [working, setBusy] = useState(false);
+  const offline = useOffline();
+  const busy = working || offline;
   const [err, setErr] = useState<string | null>(null);
   const lock = useRef(false);
   const run = async (f: () => Promise<void>) => {
@@ -54,7 +57,7 @@ export default function CaptureCard({ capture, onChange }: { capture: Capture; o
           <p className="sub" style={{ margin: 0 }}>{site ?? 'Ce site'} ne laisse pas lire ce post. Ajoute une capture d’écran où l’on voit le nom ou la légende.</p>
           <div className="row">
             <button className="pill" disabled={busy} onClick={() => run(() => save({ status: 'done' }))}>Ignorer</button>
-            <CaptureButton className="pill dark" label={busy ? 'Lecture…' : 'Capture'} disabled={busy} onPick={(f) => run(async () => {
+            <CaptureButton className="pill dark" label={working ? 'Lecture…' : 'Capture'} disabled={busy} onPick={(f) => run(async () => {
               const r = await analyze({ tripId: capture.trip_id, image: f, captureId: capture.id });
               if (r.error || !r.capture) setErr(r.error ?? 'Analyse impossible, réessaie.'); else onChange(r.capture);
             })} />

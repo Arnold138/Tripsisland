@@ -288,6 +288,10 @@ button { cursor: pointer; }
 .copy small { display: block; }
 .copy code { display: block; font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.4; }
+.offline-bar { margin: 0 0 8px; display: flex; align-items: center; gap: 10px; background: var(--line); color: var(--ink); border-radius: 14px; padding: 10px 14px; font-size: 14px; line-height: 1.35; }
+.offline-bar i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.map-off { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 110px 32px 32px; text-align: center; font-size: 15px; color: var(--muted2); }
+.search-chip:disabled, .shortcuts button:disabled, .place-days button:disabled, .round:disabled, .done-list button:disabled { opacity: .5; }
 
 /* v0.12 : dépenses à deux */
 .exp-bar { display: flex; align-items: center; gap: 8px; background: var(--surface); border-radius: 20px; padding: 10px 12px 10px 14px; }
@@ -309,5 +313,6 @@ button { cursor: pointer; }
 .exp-list button > span { flex: 1; min-width: 0; }
 .exp-list b { display: block; font-size: 15px; overflow-wrap: anywhere; }
 .exp-list small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+.exp-list button:disabled { color: inherit; cursor: default; }
 .exp-list strong { flex: none; font-size: 15px; font-variant-numeric: tabular-nums; }
 .exp-amount { min-height: 64px; font-size: 32px; font-weight: 700; letter-spacing: -.03em; }

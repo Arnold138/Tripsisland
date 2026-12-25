@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { balance, byDay, localDay, parseYen, totals, type Expense } from '../lib/expenses';
+import { balance, byDay, parseYen, totals, type Expense } from '../lib/expenses';
 
 let n = 0;
 const e = (paid_by: string, amount: number, for_user: string | null = null, kind: Expense['kind'] = 'expense', day = '2027-02-24'): Expense =>
@@ -35,8 +35,5 @@ describe('dépenses', () => {
   it('regroupe par jour, le plus récent en premier', () => {
     const g = byDay([e('a', 100, null, 'expense', '2027-02-23'), e('a', 200, null, 'expense', '2027-02-25'), e('b', 50, 'a', 'refund', '2027-02-25')]);
     expect(g.map((x) => [x.day, x.items.length, x.total])).toEqual([['2027-02-25', 2, 200], ['2027-02-23', 1, 100]]);
-  });
-  it('utilise la date du téléphone', () => {
-    expect(localDay(new Date(2027, 1, 24, 0, 30))).toBe('2027-02-24');
   });
 });

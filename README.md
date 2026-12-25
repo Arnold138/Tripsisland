@@ -6,6 +6,13 @@ Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux 
 - **Dépenses**, dans **Maintenant** : montant en yens, qui a payé, et pour qui (nous deux, toi ou l'autre).
 - **Qui doit quoi** : le solde est recalculé en direct sur les deux téléphones ; **Rembourser** le remet à zéro.
 - Base : table `expenses`, lisible et modifiable seulement par les deux membres du voyage.
+- **Sans réseau**, la liste et le solde restent lisibles ; ajouter ou modifier demande du réseau.
+
+## Nouveautés de la version 0.10 — Programme hors ligne
+- **Le programme se lit sans réseau** : jours, activités, notes, adresses, idées et messages sont gardés sur chaque téléphone, même si la connexion Google a expiré entre-temps. Un bandeau indique de quand date la copie.
+- **À faire avant de partir** : ouvrir l'app une fois avec du réseau. Les voyages à venir s'enregistrent tout seuls depuis l'accueil.
+- **Sans réseau, on lit seulement** : les boutons qui modifient sont grisés, et tout se resynchronise au retour du réseau. La carte et les photos ont toujours besoin du réseau.
+- **Date du téléphone** : « Aujourd'hui » suit l'heure locale. Avant, au Japon, l'app restait sur la veille jusqu'à 9 h du matin.
 
 ## Nouveautés de la version 0.9 — Lieux depuis un lien ou une capture
 - **Rechercher** accepte un **lien X** ou une **capture d'écran** (Instagram, TikTok…) : l'IA repère les lieux, Google les vérifie, et vous validez chaque lieu d'un appui.
