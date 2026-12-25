@@ -2,6 +2,13 @@
 
 Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux téléphones.
 
+## Nouveautés de la version 0.15 — Notifications
+- **Une notification quand l'autre t'écrit ou quand vous avez un match**, même app fermée. La toucher ouvre la discussion, ou le jour de l'idée.
+- **À activer une fois sur chaque téléphone** : accueil → « Notifications », ou la cloche dans l'onglet Nous. Un bouton envoie un essai.
+- **iPhone** : iOS 16.4 ou plus récent, app ouverte depuis l'écran d'accueil.
+- **Pas de clé dans l'app** : la clé d'envoi est créée côté serveur, dans une table que l'app ne peut pas lire. Le texte est chiffré jusqu'au téléphone.
+- Base : `20261225_v0_15_notifications.sql`. Fonction : `push`, déployée sans contrôle JWT automatique (appelée par la base avec un identifiant à usage unique).
+
 ## Nouveautés de la version 0.10 — Programme hors ligne
 - **Le programme se lit sans réseau** : jours, activités, notes, adresses, idées et messages sont gardés sur chaque téléphone, même si la connexion Google a expiré entre-temps. Un bandeau indique de quand date la copie.
 - **À faire avant de partir** : ouvrir l'app une fois avec du réseau. Les voyages à venir s'enregistrent tout seuls depuis l'accueil.

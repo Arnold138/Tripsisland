@@ -12,6 +12,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: false,
       workbox: {
+        importScripts: ['push-sw.js'], // notifications
         cleanupOutdatedCaches: true, skipWaiting: true, clientsClaim: true,
         // Polices gardées sur le téléphone : sans réseau, l'app garde son allure et n'attend pas Google.
         runtimeCaching: [

@@ -5,6 +5,7 @@ import { clearSnapshots, readSnapshot, useOffline, useRefresh, useToday, writeSn
 import { authed, fetchTrip } from '../lib/tripdata';
 import OfflineBar from './OfflineBar';
 import TripForm from './TripForm';
+import PushSheet from './PushSheet';
 import Search from './Search';
 import Icon from './Icon';
 import type { Tab } from './Trip';
@@ -23,6 +24,7 @@ export default function Home({ ctx, onTastes, onOpen }: { ctx: Ctx; onTastes: ()
   const offline = useOffline();
   useToday(); // le compte à rebours suit le jour du téléphone
   const [searching, setSearching] = useState(false);
+  const [bell, setBell] = useState(false);
   const [adding, setAdding] = useState<null | 'new' | 'past'>(null);
   const [focus, setFocus] = useState<string | null>(() => trips.find((t) => t.status === 'upcoming')?.id ?? trips[0]?.id ?? null);
 
@@ -120,10 +122,14 @@ export default function Home({ ctx, onTastes, onOpen }: { ctx: Ctx; onTastes: ()
       </div>
 
       <div className="spacer" style={{ paddingTop: 20 }}>
-        <button className="btn ghost sm" disabled={offline} onClick={onTastes}>Nos goûts</button>
+        <div className="row">
+          <button className="btn ghost sm" disabled={offline} onClick={onTastes}>Nos goûts</button>
+          <button className="btn ghost sm" onClick={() => setBell(true)}><Icon name="bell" size={16} /> Notifications</button>
+        </div>
         <p className="mono" style={{ textAlign: 'center', margin: '12px 0 0' }}>Version {__APP_VERSION__}</p>
       </div>
       {searching && <Search islandId={island.id} onClose={() => setSearching(false)} onShow={(id, day) => { const t = trips.find((x) => x.id === id); if (t) onOpen(t, 'days', day); }} />}
+      {bell && <PushSheet userId={me.id} partnerName={partner?.name?.split(' ')[0] ?? 'ton binôme'} onClose={() => setBell(false)} />}
       {adding && <TripForm islandId={island.id} past={adding === 'past'} onClose={() => setAdding(null)} onCreated={(t) => { if (t.status === 'past') onOpen(t); }} />}
     </main>
   );
