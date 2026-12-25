@@ -2,6 +2,10 @@
 
 Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux téléphones.
 
+## Nouveautés de la version 0.15.1 — Nouvelle icône
+- **Icône « Avion et île »** : écran d'accueil, onglet du navigateur et notifications. Elle est maintenant aussi en PNG, car l'iPhone ne prend pas les icônes SVG pour l'écran d'accueil.
+- Une app déjà installée peut garder l'ancienne icône : il faut alors la supprimer puis la remettre sur l'écran d'accueil, se reconnecter et réactiver les notifications.
+
 ## Nouveautés de la version 0.15 — Notifications et Paramètres
 - **Paramètres** (accueil, en haut à droite, ou la cloche dans Nous) : activer les notifications du téléphone et choisir entre messages, matchs et rappels.
 - **Rappels sur ce qui manque** : nuits sans logement, choses à réserver, jours vides, et la veille d'une ouverture de billets. À 18 h, une fois par semaine au plus, tous les trois jours le dernier mois, chaque jour la dernière semaine. Rien ne part s'il ne manque rien.

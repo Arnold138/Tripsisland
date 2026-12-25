@@ -4,7 +4,7 @@ self.addEventListener('push', (event) => {
   let n = {};
   try { n = event.data.json(); } catch { /* contenu illisible */ }
   event.waitUntil(self.registration.showNotification(n.title || 'TripIsland', {
-    body: n.body || 'Du nouveau dans votre voyage.', tag: n.id, lang: 'fr', icon: 'icon.svg',
+    body: n.body || 'Du nouveau dans votre voyage.', tag: n.id, lang: 'fr', icon: 'icon-192.png',
     data: { trip: n.trip || null, tab: n.tab || null, day: n.day || null }
   }));
 });
