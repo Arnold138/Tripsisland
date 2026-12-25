@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase, type Activity, type Place } from '../lib/supabase';
 import { dirLink } from '../lib/logic';
+import { useOffline } from '../lib/offline';
 
 type Props = { tripId: string; days: string[]; day: string | null; activity?: Activity | null; onClose: () => void };
 
 const dayLabel = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 
 export default function ActivitySheet({ tripId, days, day, activity, onClose }: Props) {
+  const offline = useOffline();
   const [title, setTitle] = useState(activity?.title ?? '');
   const [d, setD] = useState<string>(activity ? activity.day ?? '' : day ?? '');
   const [time, setTime] = useState(activity?.time ?? '');
@@ -98,11 +100,12 @@ export default function ActivitySheet({ tripId, days, day, activity, onClose }: 
         <div className="field"><label htmlFor="aw">Pourquoi (bouton i)</label>
           <textarea id="aw" className="input area" rows={3} placeholder="Pourquoi ici, pourquoi ce jour-là…" value={why} onChange={(e) => setWhy(e.target.value)} /></div>
         {err && <p className="err" role="alert">{err}</p>}
-        <button className="btn">{activity ? 'Enregistrer' : 'Ajouter'}</button>
+        {offline && <p className="sub" role="status" style={{ margin: 0 }}>Pas de réseau : tu peux lire, mais pas enregistrer.</p>}
+        <button className="btn" disabled={offline}>{activity ? 'Enregistrer' : 'Ajouter'}</button>
         {activity && (
           <div className="row">
             <a className="btn ghost sm" href={dirLink(activity)} target="_blank" rel="noopener">Itinéraire</a>
-            <button type="button" className="btn danger sm" onClick={remove}>Supprimer</button>
+            <button type="button" className="btn danger sm" disabled={offline} onClick={remove}>Supprimer</button>
           </div>
         )}
       </form>

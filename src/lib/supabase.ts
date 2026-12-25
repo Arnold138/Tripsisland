@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { watchedFetch } from './offline';
 
 // Clé publiable : prévue pour le navigateur, les données sont protégées par RLS.
 const url = 'https://hoegrbocscopeautmsvh.supabase.co';
@@ -7,8 +8,14 @@ const key = 'sb_publishable_E2GLnC_Icf0Df0asHix4VQ_MW8012W_';
 export const FUNCTIONS_URL = `${url}/functions/v1`;
 
 export const supabase = createClient(url, key, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  global: { fetch: watchedFetch }
 });
+
+/** Compte connecté sur ce téléphone, lu sans réseau. Reste connu quand la session a expiré hors ligne. */
+export function storedUserId(): string | null {
+  try { return JSON.parse(localStorage.getItem(`sb-${new URL(url).hostname.split('.')[0]}-auth-token`) ?? 'null')?.user?.id ?? null; } catch { return null; }
+}
 
 export type Profile = { id: string; name: string | null; avatar_url: string | null; tastes: string[]; pace: 'calme' | 'eq' | 'intense' };
 export type Island = { id: string; name: string; invite_code: string; created_by: string };

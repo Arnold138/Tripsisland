@@ -11,7 +11,14 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false,
-      workbox: { cleanupOutdatedCaches: true, skipWaiting: true, clientsClaim: true },
+      workbox: {
+        cleanupOutdatedCaches: true, skipWaiting: true, clientsClaim: true,
+        // Polices gardées sur le téléphone : sans réseau, l'app garde son allure et n'attend pas Google.
+        runtimeCaching: [
+          { urlPattern: /^https:\/\/fonts\.googleapis\.com\//, handler: 'StaleWhileRevalidate', options: { cacheName: 'polices-css' } },
+          { urlPattern: /^https:\/\/fonts\.gstatic\.com\//, handler: 'CacheFirst', options: { cacheName: 'polices', expiration: { maxEntries: 30, maxAgeSeconds: 31536000 }, cacheableResponse: { statuses: [0, 200] } } }
+        ]
+      },
       includeAssets: ['icon.svg'],
       manifest: {
         name: 'TripIsland',
