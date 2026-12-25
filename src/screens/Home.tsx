@@ -1,6 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { supabase, type Trip } from '../lib/supabase';
 import { daysUntil } from '../lib/logic';
+import { clearSnapshots, readSnapshot, useOffline, useRefresh, useToday, writeSnapshot } from '../lib/offline';
+import { authed, fetchTrip } from '../lib/tripdata';
+import OfflineBar from './OfflineBar';
 import TripForm from './TripForm';
 import Search from './Search';
 import Icon from './Icon';
@@ -9,26 +12,38 @@ import type { Ctx } from '../App';
 
 const Globe = lazy(() => import('./Globe'));
 
+type HomeCopy = { trips: Trip[]; photoPts: { lat: number; lon: number }[] };
+
 const fmt = (d: string | null) => d ? new Date(d + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 
 export default function Home({ ctx, onTastes, onOpen }: { ctx: Ctx; onTastes: () => void; onOpen: (t: Trip, tab?: Tab, day?: string | null) => void }) {
   const { island, me, partner } = ctx;
-  const [trips, setTrips] = useState<Trip[]>([]);
+  const [copy, setCopy] = useState(() => readSnapshot<HomeCopy>(me.id, 'voyages'));
+  const { trips, photoPts } = copy?.data ?? { trips: [], photoPts: [] };
+  const offline = useOffline();
+  useToday(); // le compte à rebours suit le jour du téléphone
   const [searching, setSearching] = useState(false);
   const [adding, setAdding] = useState<null | 'new' | 'past'>(null);
-  const [focus, setFocus] = useState<string | null>(null);
-  const [photoPts, setPhotoPts] = useState<{ lat: number; lon: number }[]>([]);
+  const [focus, setFocus] = useState<string | null>(() => trips.find((t) => t.status === 'upcoming')?.id ?? trips[0]?.id ?? null);
 
   const load = useCallback(async () => {
+    if (!(await authed())) return;
     const { data } = await supabase.from('trips').select('*').eq('island_id', island.id).order('start_date');
-    const list = (data ?? []) as Trip[];
-    setTrips(list);
+    if (!data) return; // lecture impossible : la copie reste affichée
+    const list = data as Trip[];
+    let pts = readSnapshot<HomeCopy>(me.id, 'voyages')?.data.photoPts ?? [];
+    const keep = () => { const next = { trips: list, photoPts: pts }; setCopy({ at: writeSnapshot(me.id, 'voyages', next), data: next }); };
+    keep();
     if (list.length) {
       const { data: ph } = await supabase.from('photos').select('lat,lon').in('trip_id', list.map((t) => t.id)).not('lat', 'is', null).limit(500);
-      setPhotoPts((ph ?? []) as { lat: number; lon: number }[]);
+      if (ph) { pts = ph as { lat: number; lon: number }[]; keep(); }
     }
     setFocus((f) => f ?? list.find((t) => t.status === 'upcoming')?.id ?? list[0]?.id ?? null);
-  }, [island.id]);
+    // Les voyages à venir sont enregistrés d'avance, même jamais ouverts sur ce téléphone.
+    clearSnapshots((k) => !k.includes(':voyage:') || list.some((t) => k === `${me.id}:voyage:${t.id}`));
+    for (const t of list) if (t.status === 'upcoming') await fetchTrip(me.id, t.id);
+  }, [island.id, me.id]);
+  useRefresh(load);
 
   useEffect(() => {
     load();
@@ -57,11 +72,12 @@ export default function Home({ ctx, onTastes, onOpen }: { ctx: Ctx; onTastes: ()
 
   return (
     <main className="screen">
+      <OfflineBar at={copy?.at ?? null} />
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <p className="brand" style={{ fontSize: 14 }}><i aria-hidden="true" />TripIsland</p>
-            <button className="search-chip" onClick={() => setSearching(true)} aria-label="Rechercher un lieu"><Icon name="search" size={16} /> Rechercher</button>
+            <button className="search-chip" disabled={offline} onClick={() => setSearching(true)} aria-label="Rechercher un lieu"><Icon name="search" size={16} /> Rechercher</button>
           </div>
           <h1 className="h1" style={{ marginTop: 8, fontSize: 34 }}>Vos voyages</h1>
         </div>
@@ -98,13 +114,13 @@ export default function Home({ ctx, onTastes, onOpen }: { ctx: Ctx; onTastes: ()
         {past.length > 0 && <p className="mono" style={{ margin: '12px 0 0' }}>Souvenirs</p>}
         {past.map(card)}
         <div className="row">
-          <button className="btn ghost" style={{ borderStyle: 'dashed' }} onClick={() => setAdding('new')}>+ Nouveau voyage</button>
-          <button className="btn ghost" style={{ borderStyle: 'dashed' }} onClick={() => setAdding('past')}>+ Ancien voyage</button>
+          <button className="btn ghost" style={{ borderStyle: 'dashed' }} disabled={offline} onClick={() => setAdding('new')}>+ Nouveau voyage</button>
+          <button className="btn ghost" style={{ borderStyle: 'dashed' }} disabled={offline} onClick={() => setAdding('past')}>+ Ancien voyage</button>
         </div>
       </div>
 
       <div className="spacer" style={{ paddingTop: 20 }}>
-        <button className="btn ghost sm" onClick={onTastes}>Nos goûts</button>
+        <button className="btn ghost sm" disabled={offline} onClick={onTastes}>Nos goûts</button>
         <p className="mono" style={{ textAlign: 'center', margin: '12px 0 0' }}>Version {__APP_VERSION__}</p>
       </div>
       {searching && <Search islandId={island.id} onClose={() => setSearching(false)} onShow={(id, day) => { const t = trips.find((x) => x.id === id); if (t) onOpen(t, 'days', day); }} />}

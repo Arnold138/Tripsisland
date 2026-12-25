@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { useOffline } from '../../lib/offline';
 import Icon from '../Icon';
 import { shortDay, TAB_LABEL, type TripData } from '../Trip';
 
@@ -17,6 +18,7 @@ const ago = (iso: string) => {
 export default function UsTab({ d }: { d: TripData }) {
   const { ctx, acts, ideas, swipes, messages, partnerName, partnerHere } = d;
   const me = ctx.me, partner = ctx.partner;
+  const offline = useOffline();
   const [text, setText] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -61,7 +63,7 @@ export default function UsTab({ d }: { d: TripData }) {
         {items.map((it) => it.kind === 'msg' ? (
           <div key={it.id} className={'bubble' + (it.who === me.id ? ' me' : '')} onClick={() => it.who === me.id && setPicked(picked === it.msgId ? null : it.msgId!)}>
             <p>{it.text}</p><small>{ago(it.at)}</small>
-            {picked === it.msgId && <button className="bubble-del" onClick={(e) => { e.stopPropagation(); remove(it.msgId!); }}>Supprimer ce message</button>}
+            {picked === it.msgId && <button className="bubble-del" disabled={offline} onClick={(e) => { e.stopPropagation(); remove(it.msgId!); }}>Supprimer ce message</button>}
           </div>
         ) : (
           <p key={it.id} className="event"><b>{it.who ? name(it.who) : ''}</b> {it.text} · {ago(it.at)}</p>
@@ -71,7 +73,7 @@ export default function UsTab({ d }: { d: TripData }) {
 
       <form className="composer" onSubmit={send}>
         <input className="input" placeholder={`Écrire à ${partnerName}…`} value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} aria-label={`Message à ${partnerName}`} />
-        <button className="icon-btn dark" disabled={!text.trim() || sending} aria-label="Envoyer"><Icon name="send" /></button>
+        <button className="icon-btn dark" disabled={offline || !text.trim() || sending} aria-label="Envoyer"><Icon name="send" /></button>
       </form>
       {err && <p className="err" role="alert">{err}</p>}
     </section>

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { supabase, type Idea } from '../../lib/supabase';
+import { useOffline } from '../../lib/offline';
 import Icon from '../Icon';
 import type { TripData } from '../Trip';
 
@@ -9,6 +10,7 @@ const dayLabel = (d: string | null) => (d ? new Date(d + 'T12:00:00').toLocaleDa
 export default function MatchTab({ d }: { d: TripData }) {
   const { trip, days, ideas, swipes, ctx, partnerName } = d;
   const me = ctx.me, partner = ctx.partner;
+  const offline = useOffline();
   const [cats, setCats] = useState<string[]>([]);
   const [city, setCity] = useState('');
   const [ideaDay, setIdeaDay] = useState('');
@@ -81,8 +83,8 @@ export default function MatchTab({ d }: { d: TripData }) {
             </div>
           </article>
           <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24 }}>
-            <button className="round" onClick={() => vote('no')} aria-label="Pas pour nous"><span aria-hidden="true" style={{ fontSize: 22 }}>✕</span></button>
-            <button className="round yes" onClick={() => vote('yes')} aria-label="On veut le faire"><Icon name="heart" size={30} stroke={2.4} /></button>
+            <button className="round" disabled={offline} onClick={() => vote('no')} aria-label="Pas pour nous"><span aria-hidden="true" style={{ fontSize: 22 }}>✕</span></button>
+            <button className="round yes" disabled={offline} onClick={() => vote('yes')} aria-label="On veut le faire"><Icon name="heart" size={30} stroke={2.4} /></button>
           </div>
           <p className="mono" style={{ textAlign: 'center', margin: 0 }}>{queue.length} idée{queue.length > 1 ? 's' : ''} à swiper</p>
         </>
@@ -102,7 +104,7 @@ export default function MatchTab({ d }: { d: TripData }) {
                   <span className="m"><span style={{ color: pv === 'no' ? 'var(--alert)' : pv === 'yes' ? 'var(--ok-text)' : 'var(--partner)', fontWeight: 600 }}>
                     {pv === 'no' ? `${partnerName} a dit non` : pv === 'yes' ? `${partnerName} a dit oui` : `En attente de ${partnerName}`}</span> · {i.city ? i.city + ' · ' : ''}{dayLabel(i.day)}</span>
                 </span>
-                <button className="btn sm" style={{ width: 'auto', padding: '0 14px', flex: 'none' }} disabled={adding === i.id} onClick={() => addNow(i)}>
+                <button className="btn sm" style={{ width: 'auto', padding: '0 14px', flex: 'none' }} disabled={offline || adding === i.id} onClick={() => addNow(i)}>
                   {adding === i.id ? '…' : <><Icon name="plus" size={16} /> Ajouter</>}
                 </button>
               </div>
@@ -133,7 +135,7 @@ export default function MatchTab({ d }: { d: TripData }) {
           </div>
         </section>
       )}
-      <button className="btn" onClick={generate} disabled={!!gen && gen.startsWith('Recherche')}>{gen?.startsWith('Recherche') ? gen : 'Proposer 8 idées' + (cats.length || city || ideaDay ? ' avec ces filtres' : '')}</button>
+      <button className="btn" onClick={generate} disabled={offline || !!gen && gen.startsWith('Recherche')}>{gen?.startsWith('Recherche') ? gen : 'Proposer 8 idées' + (cats.length || city || ideaDay ? ' avec ces filtres' : '')}</button>
       <p className="mono" style={{ margin: 0, textAlign: 'center', textTransform: 'none' }}>1 appui = 1 seule recherche (8 idées) · moins d’1 centime</p>
       {gen && !gen.startsWith('Recherche') && <p className="err" role="alert">{gen}</p>}
 
