@@ -1,6 +1,7 @@
 import { byTime, daysUntil } from '../../lib/logic';
 import Icon from '../Icon';
 import Photos from '../Photos';
+import StoryButton from '../StoryButton';
 import { ActivityCard, LegRow } from './DaysTab';
 import { longDay, type TripData } from '../Trip';
 
@@ -80,6 +81,8 @@ export default function NowTab({ d }: { d: TripData }) {
         </>
       )}
 
+      {(past || during) && <StoryButton d={d} />}
+
       <div className="sec-head"><h2>Ce qu’on a fait</h2><span className="mono">{done.length}</span></div>
       {done.length === 0 ? (
         <div className="empty"><p>Touchez « C’est fait » sur une activité : elle arrive ici, avec la date.</p></div>
@@ -96,7 +99,7 @@ export default function NowTab({ d }: { d: TripData }) {
       )}
 
       <div className="sec-head"><h2>Photos souvenirs</h2></div>
-      <Photos tripId={trip.id} />
+      <Photos tripId={trip.id} place={trip} />
     </section>
   );
 }
