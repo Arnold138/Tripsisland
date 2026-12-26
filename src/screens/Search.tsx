@@ -28,7 +28,7 @@ function Plane({ reading }: { reading: boolean }) {
   return (
     <div className="plane-loader" role="status" aria-label={reading ? 'Lecture du post en cours' : 'Recherche en cours'}>
       <svg viewBox="0 0 320 120" width="100%" aria-hidden="true">
-        <path id="flight" d="M10 100 C 90 10, 230 10, 310 70" fill="none" stroke="#CFCDC6" strokeWidth="2" strokeDasharray="2 7" strokeLinecap="round" />
+        <path id="flight" d="M10 100 C 90 10, 230 10, 310 70" fill="none" stroke="var(--dash)" strokeWidth="2" strokeDasharray="2 7" strokeLinecap="round" />
         <circle cx="10" cy="100" r="5" fill="var(--ink)" />
         <circle cx="310" cy="70" r="5" fill="var(--accent)"><animate attributeName="r" values="4;7;4" dur="1.2s" repeatCount="indefinite" /></circle>
         <g>

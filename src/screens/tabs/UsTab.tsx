@@ -52,7 +52,7 @@ export default function UsTab({ d }: { d: TripData }) {
   return (
     <section className="tab-body" aria-label={`Toi et ${partnerName}`}>
       <div className={'presence' + (partnerHere ? ' on' : '')}>
-        <span className="avatar sm" style={{ background: 'var(--partner)' }}>{partnerName[0]?.toUpperCase()}</span>
+        <span className="avatar sm" style={{ background: 'var(--partner)', color: '#fff' }}>{partnerName[0]?.toUpperCase()}</span>
         <span style={{ flex: 1 }}>
           <b>{partnerName}</b>
           <small>{partnerHere ? `Dans l’app · regarde ${TAB_LABEL[partnerHere.tab]}${partnerHere.day ? ', ' + shortDay(partnerHere.day) : ''}` : lastSeen ? `Vue ${ago(lastSeen)}` : 'Pas encore venue dans ce voyage'}</small>

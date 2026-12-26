@@ -164,7 +164,7 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
           <p className="mono" style={{ margin: 0 }}>{trip.start_date && trip.end_date ? `${fmt(trip.start_date)} → ${fmt(trip.end_date)} · ${days.length} j` : 'Dates à définir'}</p>
         </div>
         <button className={'here' + (partnerHere ? ' on' : '')} onClick={() => go('us')} aria-label={partnerHere ? `${partnerName} est dans l'app` : `${partnerName} n'est pas connectée`}>
-          <span className="avatar sm" style={{ background: 'var(--partner)' }}>{partnerName[0]?.toUpperCase()}</span>
+          <span className="avatar sm" style={{ background: 'var(--partner)', color: '#fff' }}>{partnerName[0]?.toUpperCase()}</span>
         </button>
         <button className="icon-btn" disabled={offline} onClick={() => setSearching(true)} aria-label="Rechercher un lieu à ajouter"><Icon name="search" /></button>
         <button className="icon-btn" disabled={offline} onClick={() => setEditTrip(true)} aria-label="Modifier le voyage"><Icon name="edit" /></button>

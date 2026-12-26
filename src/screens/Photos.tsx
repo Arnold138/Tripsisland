@@ -76,7 +76,7 @@ export default function Photos({ tripId, place }: { tripId: string; place: { lat
       <p className="mono" style={{ margin: 0, textTransform: 'none' }}>{busy ?? 'Le lieu et la date de chaque photo s’affichent sur le globe, chez vous deux. Sur iPhone : dans le choix des photos, touchez « Options » et activez « Lieu ».'}</p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 4 }}>
         {photos.map((p) => (
-          <button key={p.id} onClick={() => setOpen(p)} style={{ border: 0, padding: 0, aspectRatio: '1', borderRadius: 10, overflow: 'hidden', background: '#E4E2DC', position: 'relative' }} aria-label="Voir la photo">
+          <button key={p.id} onClick={() => setOpen(p)} style={{ border: 0, padding: 0, aspectRatio: '1', borderRadius: 10, overflow: 'hidden', background: 'var(--line)', position: 'relative' }} aria-label="Voir la photo">
             {p.url && <img src={p.url} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
             {p.lat != null && <span className="dot" style={{ position: 'absolute', right: 6, top: 6, background: '#FFD23F', boxShadow: '0 0 0 2px #fff' }} />}
           </button>

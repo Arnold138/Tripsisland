@@ -37,7 +37,7 @@ export default function Tastes({ ctx, onDone }: { ctx: Ctx; onDone: () => void }
         <button aria-pressed={who === 'me'} style={{ ['--c' as string]: 'var(--ink)' }} onClick={() => setWho('me')}>
           <span className="av">{(me.name ?? 'A')[0].toUpperCase()}</span>Toi<small>{mine.length} choix</small>
         </button>
-        <button aria-pressed={who === 'partner'} style={{ ['--c' as string]: 'var(--partner)' }} onClick={() => setWho('partner')}>
+        <button aria-pressed={who === 'partner'} style={{ ['--c' as string]: 'var(--partner)', ['--on-c' as string]: '#fff' }} onClick={() => setWho('partner')}>
           <span className="av">{(partner?.name ?? 'E')[0].toUpperCase()}</span>{partner?.name?.split(' ')[0] ?? 'Elle'}<small>{theirs.length} choix</small>
         </button>
       </div>

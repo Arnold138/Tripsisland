@@ -2,6 +2,11 @@
 
 Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux téléphones.
 
+## Nouveautés de la version 0.20 — Mode sombre, tire le cordon
+- **Un cordon pend sur l'accueil** : tire et lâche, la nuit s'étend depuis la boule et toute l'app devient sombre. Un appui marche aussi, comme l'interrupteur dans Paramètres.
+- Chaque téléphone garde son choix, même hors ligne. La carte et le globe ont leurs couleurs de nuit.
+- Les billets restent sur fond blanc, pour que les QR codes se scannent. Aucun appel payant, rien ne change dans la base.
+
 ## Nouveautés de la version 0.19 — Ticket de caisse
 - **Dépenses, puis « Ticket »** à côté d'une journée : elle s'imprime ligne par ligne, avec le total, ce que chacun a payé et qui doit combien.
 - Le ticket ne parle que de cette journée ; le solde du voyage reste en haut de l'écran Dépenses.

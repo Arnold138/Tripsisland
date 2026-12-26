@@ -53,7 +53,7 @@ function hash(s: string): number {
 }
 
 const SHAPES: Shape[] = ['round', 'square', 'hexa', 'scallop'];
-const INKS = ['var(--accent)', 'var(--partner)', 'var(--ink)', 'var(--ok-text)'];
+const INKS = ['var(--accent)', 'var(--partner-text)', 'var(--ink)', 'var(--ok-text)'];
 
 /** Jour du tampon : celui du programme, sinon celui où l'activité a été cochée. */
 export const stampDay = (a: Pick<Activity, 'day' | 'done_at'>) => a.day ?? a.done_at?.slice(0, 10) ?? null;

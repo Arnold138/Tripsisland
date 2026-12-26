@@ -8,6 +8,7 @@ import TripForm from './TripForm';
 import Settings from './Settings';
 import Search from './Search';
 import Icon from './Icon';
+import Cord from './Cord';
 import type { Tab } from './Trip';
 import type { Ctx } from '../App';
 
@@ -59,7 +60,7 @@ export default function Home({ ctx, onTastes, onOpen }: { ctx: Ctx; onTastes: ()
   const past = trips.filter((t) => t.status === 'past');
 
   const card = (t: Trip) => (
-    <button key={t.id} className="trip" onClick={() => onOpen(t)} style={{ border: 0, width: '100%', textAlign: 'left', background: t.status === 'past' ? 'var(--surface)' : 'var(--ink)', color: t.status === 'past' ? 'var(--ink)' : '#fff' }}>
+    <button key={t.id} className="trip" onClick={() => onOpen(t)} style={{ border: 0, width: '100%', textAlign: 'left', background: t.status === 'past' ? 'var(--surface)' : 'var(--slab)', color: t.status === 'past' ? 'var(--ink)' : '#fff' }}>
       <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         <span className="mono" style={{ color: t.status === 'past' ? 'var(--muted)' : '#B9B8B2' }}>{fmt(t.start_date)}{t.end_date ? ' → ' + fmt(t.end_date) : ''}</span>
         <b>{t.title}</b>
@@ -73,7 +74,8 @@ export default function Home({ ctx, onTastes, onOpen }: { ctx: Ctx; onTastes: ()
   );
 
   return (
-    <main className="screen">
+    <main className="screen home">
+      <Cord />
       <OfflineBar at={copy?.at ?? null} />
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <div>
@@ -86,7 +88,7 @@ export default function Home({ ctx, onTastes, onOpen }: { ctx: Ctx; onTastes: ()
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <div role="img" aria-label="Vous deux" style={{ display: 'flex' }}>
           <span className="avatar" style={{ width: 36, height: 36, fontSize: 14, boxShadow: '0 0 0 2px var(--bg)' }}>{(me.name ?? 'A')[0]}</span>
-          <span className="avatar" style={{ width: 36, height: 36, fontSize: 14, marginLeft: -10, background: 'var(--partner)', boxShadow: '0 0 0 2px var(--bg)' }}>{(partner?.name ?? 'E')[0]}</span>
+          <span className="avatar" style={{ width: 36, height: 36, fontSize: 14, marginLeft: -10, background: 'var(--partner)', color: '#fff', boxShadow: '0 0 0 2px var(--bg)' }}>{(partner?.name ?? 'E')[0]}</span>
         </div>
         <button className="icon-btn" onClick={() => setSettings(true)} aria-label="Paramètres"><Icon name="gear" /></button>
         </div>

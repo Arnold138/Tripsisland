@@ -90,7 +90,7 @@ export default function MatchTab({ d }: { d: TripData }) {
             <div className="top">
               <span className="where-pill"><Icon name="pin" size={16} />{current.city ?? 'Lieu à préciser'}</span>
               <p>{current.title}</p>
-              <span className="mono" style={{ color: 'var(--ink)' }}>{current.tag ?? 'IDÉE'}</span>
+              <span className="mono" style={{ color: 'var(--black)' }}>{current.tag ?? 'IDÉE'}</span>
             </div>
             <div className="body">
               <span className="facts">
@@ -100,7 +100,7 @@ export default function MatchTab({ d }: { d: TripData }) {
               </span>
               {current.station && <span className="where"><Icon name="metro" size={16} />Départ conseillé : <b>{current.station}</b></span>}
               {current.why && <p className="sub" style={{ margin: 0 }}>{current.why}</p>}
-              {partnerVote(current.id) === 'yes' && <p style={{ margin: 0, color: 'var(--partner)', fontWeight: 600, fontSize: 14 }}>{partnerName} a déjà dit oui</p>}
+              {partnerVote(current.id) === 'yes' && <p style={{ margin: 0, color: 'var(--partner-text)', fontWeight: 600, fontSize: 14 }}>{partnerName} a déjà dit oui</p>}
             </div>
           </article>
           </SwipeCard>
@@ -130,7 +130,7 @@ export default function MatchTab({ d }: { d: TripData }) {
               <div key={i.id} className="liked">
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <b>{i.title}</b>
-                  <span className="m"><span style={{ color: pv === 'no' ? 'var(--alert)' : pv === 'yes' ? 'var(--ok-text)' : 'var(--partner)', fontWeight: 600 }}>
+                  <span className="m"><span style={{ color: pv === 'no' ? 'var(--alert)' : pv === 'yes' ? 'var(--ok-text)' : 'var(--partner-text)', fontWeight: 600 }}>
                     {pv === 'no' ? `${partnerName} a dit non` : pv === 'yes' ? `${partnerName} a dit oui` : `En attente de ${partnerName}`}</span> · {i.city ? i.city + ' · ' : ''}{dayLabel(i.day)}</span>
                 </span>
                 <button className="btn sm" style={{ width: 'auto', padding: '0 14px', flex: 'none' }} disabled={offline || adding === i.id} onClick={() => addNow(i)}>
@@ -175,7 +175,7 @@ export default function MatchTab({ d }: { d: TripData }) {
           <p className="mono" style={{ color: 'var(--accent)' }}>Vous avez dit oui tous les deux</p>
           <h2>C’est un match.</h2>
           <p style={{ color: '#D6D4CD', fontSize: 17 }}>{match.title} est ajouté {match.day ? 'au ' + dayLabel(match.day) : 'dans « À placer »'}.</p>
-          <button className="btn" style={{ marginTop: 'auto', background: '#fff', color: 'var(--ink)' }} onClick={() => { setMatch(null); d.go('days', match.day ?? null); }}>Voir dans le programme</button>
+          <button className="btn" style={{ marginTop: 'auto', background: '#fff', color: 'var(--black)' }} onClick={() => { setMatch(null); d.go('days', match.day ?? null); }}>Voir dans le programme</button>
           <button className="btn ghost" style={{ background: 'transparent', color: '#fff', borderColor: '#4A4945' }} onClick={() => setMatch(null)}>Continuer à swiper</button>
         </div>
       )}

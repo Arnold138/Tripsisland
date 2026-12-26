@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useOffline } from '../lib/offline';
 import { disablePush, enablePush, pushKey, pushState, readPrefs, savePrefs, testPush, type PushPrefs, type PushState } from '../lib/push';
+import { setDark, useDark } from '../lib/theme';
 import Icon from './Icon';
 
 function Switch({ label, hint, on, disabled, onChange }: { label: string; hint: string; on: boolean; disabled: boolean; onChange: (v: boolean) => void }) {
@@ -14,6 +15,7 @@ function Switch({ label, hint, on, disabled, onChange }: { label: string; hint: 
 /** Paramètres : notifications de ce téléphone, et ce que chacun veut recevoir. */
 export default function Settings({ userId, partnerName, onClose }: { userId: string; partnerName: string; onClose: () => void }) {
   const offline = useOffline();
+  const dark = useDark();
   const [state, setState] = useState<PushState | null>(null);
   const [prefs, setPrefs] = useState<PushPrefs | null>(null);
   const [ready, setReady] = useState(false);
@@ -54,6 +56,10 @@ export default function Settings({ userId, partnerName, onClose }: { userId: str
         <h1 className="h1" style={{ margin: 0, fontSize: 30 }}>Paramètres</h1>
       </header>
 
+      <p className="mono" style={{ margin: '12px 0 0' }}>Affichage</p>
+      <div className="switches">
+        <Switch label="Mode sombre" hint="Ou tire le cordon sur l’accueil" on={dark} disabled={false} onChange={(v) => setDark(v)} />
+      </div>
       <p className="mono" style={{ margin: '12px 0 0' }}>Notifications</p>
       {(state === 'on' || state === 'off') && (
         <div className="switches">

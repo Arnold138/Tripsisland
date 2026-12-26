@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import maplibregl, { type GeoJSONSource } from 'maplibre-gl';
-import { cosyStyle } from '../lib/mapstyle';
+import { cosyStyle, recolor } from '../lib/mapstyle';
+import { useDark } from '../lib/theme';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
 /** Point de départ des arcs : le centre de la France. */
@@ -111,6 +112,14 @@ export default function Globe({ pins, photos, focus, onPick, home = HOME }: Prop
     }).catch(() => { /* carte indisponible hors ligne : on garde l'emplacement vide */ });
     return () => { alive = false; cancelAnimationFrame(raf); map.current?.remove(); map.current = null; ready.current = false; };
   }, []);
+
+  // Le mode sombre se change sur l'accueil, globe affiché : on repeint sans le recharger.
+  const dark = useDark(), painted = useRef(dark);
+  useEffect(() => {
+    if (painted.current === dark || !map.current || !ready.current) return;
+    painted.current = dark;
+    recolor(map.current, 'globe').catch(() => { /* hors ligne */ });
+  }, [dark]);
 
   useEffect(draw, [pins, photos, home.lat, home.lon]);
 
