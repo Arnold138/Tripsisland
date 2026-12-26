@@ -7,6 +7,7 @@ import type { Expense } from '../lib/expenses';
 import { geocodeActivity } from '../lib/geo';
 import ActivitySheet from './ActivitySheet';
 import Bookings from './Bookings';
+import Stamps, { StampHit } from './Stamps';
 import TripForm from './TripForm';
 import Search from './Search';
 import Icon from './Icon';
@@ -25,7 +26,7 @@ export type TripData = {
   ctx: Ctx; trip: TripT; days: string[]; acts: Activity[]; captures: Capture[]; plans: Record<string, DayPlan>; ideas: Idea[]; swipes: Swipe[]; messages: Message[]; expenses?: Expense[]; tickets: Ticket[];
   partnerName: string; partnerHere: Presence;
   go: (tab: Tab, day?: string | null) => void; edit: (a: Activity | 'new', day?: string | null) => void;
-  openBookings: () => void; reload: () => void; toggleDone: (a: Activity) => void;
+  openBookings: () => void; openStamps: () => void; reload: () => void; toggleDone: (a: Activity) => void;
 };
 
 export const TAB_LABEL: Record<Tab, string> = { now: 'Maintenant', days: 'Jours', map: 'Carte', match: 'Match', us: 'Nous' };
@@ -57,6 +58,9 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
   const [plans, setPlans] = useState<Record<string, DayPlan>>(() => byDay(copy?.data.plans ?? []));
   const [tickets, setTickets] = useState<Ticket[]>(copy?.data.tickets ?? []);
   const [bookings, setBookings] = useState(false);
+  const [stamps, setStamps] = useState(false);
+  const [hit, setHit] = useState<Activity | null>(null); // tampon qui vient de claquer
+  const endHit = useCallback(() => setHit(null), []);
   const [sheet, setSheet] = useState<{ a: Activity | null; day: string | null } | null>(null);
   const [editTrip, setEditTrip] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -138,13 +142,14 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
   const go = (t: Tab, d?: string | null) => { if (d !== undefined) setDay(d); setTab(t); window.scrollTo({ top: 0 }); };
   const toggleDone = async (a: Activity) => {
     if (offline) return;
+    setHit(a.done ? null : { ...a, done: true, done_at: new Date().toISOString() });
     setActs((l) => l.map((x) => (x.id === a.id ? { ...x, done: !a.done, done_at: a.done ? null : new Date().toISOString() } : x))); // réponse immédiate
     const { error } = await supabase.from('activities').update({ done: !a.done, done_at: a.done ? null : new Date().toISOString() }).eq('id', a.id);
-    if (error) setActs((l) => l.map((x) => (x.id === a.id ? a : x))); // non enregistré : on remet comme avant
+    if (error) { setHit(null); setActs((l) => l.map((x) => (x.id === a.id ? a : x))); } // non enregistré : on remet comme avant
   };
   const data: TripData = {
     ctx, trip, days, acts, captures, plans, ideas, swipes, messages, expenses, tickets, partnerName, partnerHere, go,
-    edit: (a, d) => setSheet({ a: a === 'new' ? null : a, day: d === undefined ? day : d }), openBookings: () => setBookings(true), reload: load, toggleDone
+    edit: (a, d) => setSheet({ a: a === 'new' ? null : a, day: d === undefined ? day : d }), openBookings: () => setBookings(true), openStamps: () => setStamps(true), reload: load, toggleDone
   };
   const myVoted = new Set(swipes.filter((s) => s.user_id === me.id).map((s) => s.idea_id));
   const toSwipe = ideas.filter((i) => !i.matched && !myVoted.has(i.id)).length;
@@ -189,6 +194,8 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
       </nav>
 
       {bookings && <Bookings d={data} onClose={() => setBookings(false)} />}
+      {stamps && <Stamps d={data} onClose={() => setStamps(false)} />}
+      {hit && <StampHit a={hit} onClose={endHit} onOpen={() => { setHit(null); setStamps(true); }} />}
       {sheet && <ActivitySheet tripId={trip.id} days={days} day={sheet.day} activity={sheet.a} tickets={tickets.filter((x) => x.activity_id === sheet.a?.id)} onTickets={load} onClose={() => { setSheet(null); load(); }} />}
       {searching && <Search islandId={island.id} tripId={trip.id} onClose={() => { setSearching(false); load(); }} onShow={(_id, d) => { setSearching(false); load(); go('days', d); }} />}
       {editTrip && <TripForm islandId={island.id} trip={trip} onClose={() => setEditTrip(false)} onDeleted={onBack} />}

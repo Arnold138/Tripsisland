@@ -2,6 +2,12 @@
 
 Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux téléphones.
 
+## Nouveautés de la version 0.16 — Vrai swipe et carnet de tampons
+- **Match se swipe au doigt** : la carte suit le geste, penche, affiche OUI ou NON, puis s'envole. Un petit lancer suffit ; la relâcher au milieu ne vote pas. Les deux boutons restent.
+- **« Annuler »** reprend le dernier non. Si un vote n'a pas pu être enregistré, la carte revient.
+- **Notre carnet** (Maintenant ou Souvenirs) : « C'est fait » fait claquer un tampon à l'encre avec le lieu et la date, rangé par ville. Les activités déjà faites ont le leur, et le tampon est le même sur les deux téléphones.
+- Lisible sans réseau, aucun appel payant, rien ne change dans la base.
+
 ## Nouveautés de la version 0.15.1 — Nouvelle icône
 - **Icône « Avion et île »** : écran d'accueil, onglet du navigateur et notifications. Elle est maintenant aussi en PNG, car l'iPhone ne prend pas les icônes SVG pour l'écran d'accueil.
 - Une app déjà installée peut garder l'ancienne icône : il faut alors la supprimer puis la remettre sur l'écran d'accueil, se reconnecter et réactiver les notifications.

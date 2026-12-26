@@ -7,6 +7,7 @@ import StoryButton from '../StoryButton';
 import NowHero from '../NowHero';
 import { ActivityCard, LegRow } from './DaysTab';
 import { BookingBar } from '../Bookings';
+import { Stamp } from '../Stamps';
 import { longDay, type TripData } from '../Trip';
 
 export default function NowTab({ d }: { d: TripData }) {
@@ -83,6 +84,11 @@ export default function NowTab({ d }: { d: TripData }) {
       )}
 
       {(past || during) && <StoryButton d={d} />}
+
+      <button className="stamp-bar" onClick={d.openStamps}>
+        <span className="stamp-pile" aria-hidden="true">{done.length ? done.slice(0, 3).map((a) => <Stamp key={a.id} a={a} />) : [0, 1].map((i) => <i key={i} className="stamp-ghost" />)}</span>
+        <span><b>Notre carnet</b><small>{done.length ? `${done.length} tampon${done.length > 1 ? 's' : ''}` : 'Un tampon par activité faite'}</small></span>
+      </button>
 
       <div className="sec-head"><h2>Ce qu’on a fait</h2><span className="mono">{done.length}</span></div>
       {done.length === 0 ? (
