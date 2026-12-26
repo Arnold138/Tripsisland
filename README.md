@@ -2,6 +2,10 @@
 
 Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux téléphones.
 
+## Nouveautés de la version 0.17 — Tableau des départs
+- **Le compte à rebours devient un panneau d'aéroport** : jours restants, destination, première étape, date et jours déjà remplis. Les volets tournent à l'ouverture de l'app ; toucher le panneau les relance.
+- Sans animation si l'iPhone est réglé sur « Réduire les animations ». Rien ne change dans la base.
+
 ## Nouveautés de la version 0.16 — Vrai swipe et carnet de tampons
 - **Match se swipe au doigt** : la carte suit le geste, penche, affiche OUI ou NON, puis s'envole. Un petit lancer suffit ; la relâcher au milieu ne vote pas. Les deux boutons restent.
 - **« Annuler »** reprend le dernier non. Si un vote n'a pas pu être enregistré, la carte revient.
