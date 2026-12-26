@@ -86,8 +86,11 @@ export default function Settings({ userId, partnerName, onClose }: { userId: str
             <Switch label="Ce qui manque" hint="Logements, réservations, jours vides" on={prefs.reminders} disabled={busy || offline} onChange={choose('reminders')} />
             <Switch label="Messages" hint={`Quand ${partnerName} t’écrit`} on={prefs.messages} disabled={busy || offline} onChange={choose('messages')} />
             <Switch label="Matchs" hint="Quand vous dites oui tous les deux" on={prefs.matches} disabled={busy || offline} onChange={choose('matches')} />
+            <Switch label="Tampons" hint={`Quand ${partnerName} coche une activité`} on={prefs.stamps} disabled={busy || offline} onChange={choose('stamps')} />
+            <Switch label="Dépenses" hint={`Quand ${partnerName} en note une`} on={prefs.expenses} disabled={busy || offline} onChange={choose('expenses')} />
+            <Switch label="Le voyage" hint="Compte à rebours et arrivée dans une ville" on={prefs.journey} disabled={busy || offline} onChange={choose('journey')} />
           </div>
-          <p className="sub" style={{ margin: 0, fontSize: 13 }}>Les rappels arrivent vers 18 h, une fois par semaine au plus, puis plus souvent à l’approche du départ. S’il ne manque rien, tu ne reçois rien.</p>
+          <p className="sub" style={{ margin: 0, fontSize: 13 }}>Les rappels arrivent vers 18 h, une fois par semaine au plus, puis plus souvent à l’approche du départ. S’il ne manque rien, tu ne reçois rien. Tampons et dépenses : une notification toutes les quatre heures au plus.</p>
           <button className="btn" disabled={busy || offline} onClick={test}>M’envoyer un essai</button>
         </>
       )}

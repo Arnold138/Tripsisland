@@ -21,12 +21,14 @@ import type { Ctx } from '../App';
 const MapTab = lazy(() => import('./tabs/MapTab'));
 
 export type Tab = 'now' | 'days' | 'map' | 'match' | 'us';
+/** Écran demandé par une notification. */
+export type Screen = { name: 'stamps' | 'expenses' | 'line'; day?: string };
 export type Presence = { tab: Tab; day: string | null; at: number } | null;
 export type TripData = {
   ctx: Ctx; trip: TripT; days: string[]; acts: Activity[]; captures: Capture[]; plans: Record<string, DayPlan>; ideas: Idea[]; swipes: Swipe[]; messages: Message[]; expenses?: Expense[]; tickets: Ticket[];
   partnerName: string; partnerHere: Presence;
   go: (tab: Tab, day?: string | null) => void; edit: (a: Activity | 'new', day?: string | null) => void;
-  openBookings: () => void; openStamps: () => void; reload: () => void; toggleDone: (a: Activity) => void;
+  openBookings: () => void; openStamps: () => void; reload: () => void; toggleDone: (a: Activity) => void; asked: { current: Screen | undefined };
 };
 
 export const TAB_LABEL: Record<Tab, string> = { now: 'Maintenant', days: 'Jours', map: 'Carte', match: 'Match', us: 'Nous' };
@@ -35,7 +37,7 @@ export const shortDay = (d: string) => new Date(d + 'T12:00:00').toLocaleDateStr
 
 const byDay = (l: DayPlan[]): Record<string, DayPlan> => Object.fromEntries(l.map((x) => [x.day, x]));
 
-export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDay }: { ctx: Ctx; trip: TripT; onBack: () => void; initialTab?: Tab; initialDay?: string | null }) {
+export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDay, screen }: { ctx: Ctx; trip: TripT; onBack: () => void; initialTab?: Tab; initialDay?: string | null; screen?: Screen }) {
   const { me, partner, island } = ctx;
   const [copy] = useState(() => readTrip(me.id, initial.id)); // affichée tout de suite, même sans réseau
   const [at, setAt] = useState<string | null>(copy?.at ?? null);
@@ -58,7 +60,8 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
   const [plans, setPlans] = useState<Record<string, DayPlan>>(() => byDay(copy?.data.plans ?? []));
   const [tickets, setTickets] = useState<Ticket[]>(copy?.data.tickets ?? []);
   const [bookings, setBookings] = useState(false);
-  const [stamps, setStamps] = useState(false);
+  const [stamps, setStamps] = useState(screen?.name === 'stamps');
+  const asked = useRef(screen); // servi une seule fois : revenir sur l'onglet ne le rouvre pas
   const [hit, setHit] = useState<Activity | null>(null); // tampon qui vient de claquer
   const endHit = useCallback(() => setHit(null), []);
   const [sheet, setSheet] = useState<{ a: Activity | null; day: string | null } | null>(null);
@@ -149,7 +152,7 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
   };
   const data: TripData = {
     ctx, trip, days, acts, captures, plans, ideas, swipes, messages, expenses, tickets, partnerName, partnerHere, go,
-    edit: (a, d) => setSheet({ a: a === 'new' ? null : a, day: d === undefined ? day : d }), openBookings: () => setBookings(true), openStamps: () => setStamps(true), reload: load, toggleDone
+    edit: (a, d) => setSheet({ a: a === 'new' ? null : a, day: d === undefined ? day : d }), openBookings: () => setBookings(true), openStamps: () => setStamps(true), reload: load, toggleDone, asked
   };
   const myVoted = new Set(swipes.filter((s) => s.user_id === me.id).map((s) => s.idea_id));
   const toSwipe = ideas.filter((i) => !i.matched && !myVoted.has(i.id)).length;

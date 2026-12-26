@@ -2,6 +2,15 @@
 
 Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux téléphones.
 
+## Nouveautés de la version 0.22 — Les nouveautés préviennent
+- **Tampon** : quand l'un coche une activité, l'autre reçoit une notification qui ouvre le carnet.
+- **Dépense** : quand l'un en note une, l'autre reçoit le montant ; toucher ouvre le ticket du jour. Rien pour ce qu'on paie pour soi seul.
+- **Arrivée dans une ville** (19 h, heure du pays) : « Vous voilà à Kyoto », avec ce qui n'est pas réservé, les jours encore libres et les idées en attente. Seulement pour un séjour d'au moins deux jours, donc rien pour une excursion.
+- **Compte à rebours** : à 30, 7 et 1 jours du départ (9 h). Toucher ouvre la ligne.
+- Pas de harcèlement : tampons et dépenses sont limités à une notification toutes les quatre heures, et le rappel de 18 h se tait les jours d'arrivée.
+- Chaque type se coupe dans Paramètres.
+- Base : `20261226_v0_22_notifications_nouveautes.sql` (ajouts seulement). Fonction : `push`, à déployer avant la migration.
+
 ## Nouveautés de la version 0.21 — La ligne du voyage
 - **Vos villes en plan de métro**, dans Maintenant : un arrêt par étape, avec la date et le nombre de jours. Le train avance un peu chaque jour du voyage.
 - À l'ouverture, le train parcourt toute la ligne puis revient à sa place. Toucher un arrêt ouvre son premier jour.

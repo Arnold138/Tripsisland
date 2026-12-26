@@ -19,7 +19,8 @@ function notice(list: Station[], today: string, start: string | null, past: bool
 /** La ligne du voyage, dans Maintenant : aperçu, puis plan complet. */
 export default function LineButton({ d, past }: { d: TripData; past: boolean }) {
   const today = useToday();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(d.asked.current?.name === 'line');
+  useEffect(() => { if (d.asked.current?.name === 'line') d.asked.current = undefined; }, [d.asked]);
   const list = useMemo(() => stations(d.days, d.plans), [d.days, d.plans]);
   if (list.length < 2) return null;
   const at = past ? list.length - 1 : trainAt(list, today);

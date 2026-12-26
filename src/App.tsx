@@ -9,7 +9,7 @@ import Login from './screens/Login';
 import IslandScreen from './screens/Island';
 import Tastes from './screens/Tastes';
 import Home from './screens/Home';
-import TripScreen, { type Tab } from './screens/Trip';
+import TripScreen, { type Screen, type Tab } from './screens/Trip';
 
 rememberInviteFromUrl();
 rememberOpenFromUrl();
@@ -27,7 +27,7 @@ export default function App() {
   const offline = useOffline();
   const [joinError, setJoinError] = useState<string | null>(null);
   const [view, setView] = useState<'home' | 'tastes'>('home');
-  const [openTrip, setOpenTrip] = useState<{ trip: Trip; tab?: Tab; day?: string | null; n?: number } | null>(null);
+  const [openTrip, setOpenTrip] = useState<{ trip: Trip; tab?: Tab; day?: string | null; screen?: Screen; n?: number } | null>(null);
   const [asked, setAsked] = useState<OpenRequest | null>(null); // notification touchée
   const opens = useRef(0);
 
@@ -94,7 +94,10 @@ export default function App() {
     const show = (trip: Trip | null | undefined) => {
       if (!live) return;
       setAsked(null);
-      if (trip) { setView('home'); setOpenTrip({ trip, tab: asked.tab, day: asked.day ?? (asked.tab === 'days' ? null : undefined), n: ++opens.current }); }
+      if (!trip) return;
+      const { tab, day } = asked, n = ++opens.current;
+      setView('home');
+      setOpenTrip(tab === 'stamps' || tab === 'expenses' || tab === 'line' ? { trip, tab: 'now', screen: { name: tab, day }, n } : { trip, tab, day: day ?? (tab === 'days' ? null : undefined), n });
     };
     const kept = readTrip(userId, asked.trip)?.data.trip;
     if (kept) show(kept);
@@ -118,6 +121,6 @@ export default function App() {
 
   const ctx: Ctx = { me, partner, island, reload: load };
   if (view === 'tastes' || me.tastes.length === 0) return <Tastes ctx={ctx} onDone={() => setView('home')} />;
-  if (openTrip) return <TripScreen key={openTrip.trip.id + (openTrip.tab ?? '') + (openTrip.day ?? '') + (openTrip.n ?? '')} ctx={ctx} trip={openTrip.trip} initialTab={openTrip.tab} initialDay={openTrip.day} onBack={() => setOpenTrip(null)} />;
+  if (openTrip) return <TripScreen key={openTrip.trip.id + (openTrip.tab ?? '') + (openTrip.day ?? '') + (openTrip.n ?? '')} ctx={ctx} trip={openTrip.trip} initialTab={openTrip.tab} initialDay={openTrip.day} screen={openTrip.screen} onBack={() => setOpenTrip(null)} />;
   return <Home ctx={ctx} onTastes={() => setView('tastes')} onOpen={(trip, tab, day) => setOpenTrip({ trip, tab, day })} />;
 }

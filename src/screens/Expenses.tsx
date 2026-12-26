@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { balance, byDay, parseYen, totals, yen, type Expense } from '../lib/expenses';
 import { localDay } from '../lib/logic';
@@ -15,9 +15,11 @@ export default function Expenses({ d, past }: { d: TripData; past: boolean }) {
   const me = ctx.me.id;
   const list = d.expenses;
   const offline = useOffline();
-  const [open, setOpen] = useState(false);
+  const asked = d.asked.current?.name === 'expenses' ? d.asked.current : null; // notification touchée
+  const [open, setOpen] = useState(!!asked);
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [ticket, setTicket] = useState<string | null>(null);
+  const [ticket, setTicket] = useState<string | null>(asked?.day ?? null);
+  useEffect(() => { if (d.asked.current?.name === 'expenses') d.asked.current = undefined; }, [d.asked]);
 
   if (past && !list?.length) return null;
 
@@ -75,7 +77,7 @@ export default function Expenses({ d, past }: { d: TripData; past: boolean }) {
           )}
         </div>
       )}
-      {ticket && list && <Receipt d={d} day={ticket} items={list.filter((x) => x.day === ticket)} onClose={() => setTicket(null)} />}
+      {ticket && list?.some((x) => x.day === ticket && x.kind === 'expense') && <Receipt d={d} day={ticket} items={list.filter((x) => x.day === ticket)} onClose={() => setTicket(null)} />}
       {draft && <ExpenseSheet d={d} draft={draft} bal={bal} onClose={() => setDraft(null)} onSaved={() => { setDraft(null); d.reload(); }} />}
     </>
   );
