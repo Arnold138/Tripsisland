@@ -15,7 +15,7 @@ App web installable (PWA) pour préparer et vivre un voyage à deux, synchronis�
 ## Règles
 - Ne rien casser : on ajoute, on ne change pas le fonctionnement de l'app sans demande d'Arnold.
 - Jamais de push direct sur `main` : chaque push sur `main` met l'app en ligne sur les téléphones. Passer par une branche et une pull request ; Arnold teste et fusionne.
-- `npm test` et `npm run build` doivent passer avant la pull request. Les lancer soi-même : aucun test ne tourne sur les pull requests, seulement après la fusion.
+- `npm test` et `npm run build` doivent passer avant la pull request. Les lancer soi-même d'abord ; ils se relancent sur chaque pull request, mais un échec n'empêche pas la fusion.
 - Nouvelle version : numéro dans `package.json` (affiché en bas de l'accueil) et section en haut du `README.md`.
 - Dépôt public : aucune clé secrète, aucune donnée personnelle. Les clés Google et Claude restent dans les secrets Supabase. La clé `sb_publishable_…` est prévue pour être visible.
 - Base : RLS sur chaque table. Données du voyage : réservées aux membres (`is_trip_member`). Données personnelles : réservées à leur propriétaire. Clés et envois : réservés au serveur. Migrations : ajouter seulement, car les téléphones pas encore à jour utilisent la même base.
