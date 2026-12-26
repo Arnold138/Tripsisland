@@ -2,6 +2,11 @@
 
 Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux téléphones.
 
+## Nouveautés de la version 0.19 — Ticket de caisse
+- **Dépenses, puis « Ticket »** à côté d'une journée : elle s'imprime ligne par ligne, avec le total, ce que chacun a payé et qui doit combien.
+- Le ticket ne parle que de cette journée ; le solde du voyage reste en haut de l'écran Dépenses.
+- Fonctionne sans réseau. Aucun appel payant, rien ne change dans la base.
+
 ## Nouveautés de la version 0.18 — Affiche du voyage
 - **L'affiche du voyage** (Maintenant ou Souvenirs) : une image verticale avec votre vrai trajet, le nombre de jours, de villes et d'activités, prête pour une story. Quatre couleurs au choix.
 - **Partager** ouvre le menu de l'iPhone (Instagram, Messages, Photos…). L'affiche ne montre que des noms de villes : ni adresse, ni logement, ni prénom.
