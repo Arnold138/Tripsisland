@@ -2,6 +2,11 @@
 
 Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux téléphones.
 
+## Nouveautés de la version 0.18 — Affiche du voyage
+- **L'affiche du voyage** (Maintenant ou Souvenirs) : une image verticale avec votre vrai trajet, le nombre de jours, de villes et d'activités, prête pour une story. Quatre couleurs au choix.
+- **Partager** ouvre le menu de l'iPhone (Instagram, Messages, Photos…). L'affiche ne montre que des noms de villes : ni adresse, ni logement, ni prénom.
+- Dessinée sur le téléphone, même sans réseau. Aucun appel payant, rien ne change dans la base.
+
 ## Nouveautés de la version 0.17 — Tableau des départs
 - **Le compte à rebours devient un panneau d'aéroport** : jours restants, destination, première étape, date et jours déjà remplis. Les volets tournent à l'ouverture de l'app ; toucher le panneau les relance.
 - Sans animation si l'iPhone est réglé sur « Réduire les animations ». Rien ne change dans la base.
