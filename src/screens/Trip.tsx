@@ -6,6 +6,7 @@ import { fetchTrip, readTrip } from '../lib/tripdata';
 import type { Expense } from '../lib/expenses';
 import { geocodeActivity } from '../lib/geo';
 import ActivitySheet from './ActivitySheet';
+import ActivityDetails from './ActivityDetails';
 import Bookings from './Bookings';
 import Stamps, { StampHit } from './Stamps';
 import TripForm from './TripForm';
@@ -27,7 +28,7 @@ export type Presence = { tab: Tab; day: string | null; at: number } | null;
 export type TripData = {
   ctx: Ctx; trip: TripT; days: string[]; acts: Activity[]; captures: Capture[]; plans: Record<string, DayPlan>; ideas: Idea[]; swipes: Swipe[]; messages: Message[]; expenses?: Expense[]; tickets: Ticket[];
   partnerName: string; partnerHere: Presence;
-  go: (tab: Tab, day?: string | null) => void; edit: (a: Activity | 'new', day?: string | null) => void;
+  go: (tab: Tab, day?: string | null) => void; edit: (a: Activity | 'new', day?: string | null) => void; show: (a: Activity) => void;
   openBookings: () => void; openStamps: () => void; reload: () => void; toggleDone: (a: Activity) => void; asked: { current: Screen | undefined };
 };
 
@@ -65,6 +66,7 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
   const [hit, setHit] = useState<Activity | null>(null); // tampon qui vient de claquer
   const endHit = useCallback(() => setHit(null), []);
   const [sheet, setSheet] = useState<{ a: Activity | null; day: string | null } | null>(null);
+  const [detail, setDetail] = useState<string | null>(null); // fiche de lecture ouverte
   const [editTrip, setEditTrip] = useState(false);
   const [searching, setSearching] = useState(false);
   const [partnerHere, setPartnerHere] = useState<Presence>(null);
@@ -142,9 +144,10 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
     if (before !== today && days.includes(today)) setDay((d) => (d === before ? today : d));
   }, [today, days]);
 
-  const go = (t: Tab, d?: string | null) => { if (d !== undefined) setDay(d); setTab(t); window.scrollTo({ top: 0 }); };
+  const go = (t: Tab, d?: string | null) => { setDetail(null); if (d !== undefined) setDay(d); setTab(t); window.scrollTo({ top: 0 }); };
   const toggleDone = async (a: Activity) => {
     if (offline) return;
+    setDetail(null);
     setHit(a.done ? null : { ...a, done: true, done_at: new Date().toISOString() });
     setActs((l) => l.map((x) => (x.id === a.id ? { ...x, done: !a.done, done_at: a.done ? null : new Date().toISOString() } : x))); // réponse immédiate
     const { error } = await supabase.from('activities').update({ done: !a.done, done_at: a.done ? null : new Date().toISOString() }).eq('id', a.id);
@@ -152,8 +155,10 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
   };
   const data: TripData = {
     ctx, trip, days, acts, captures, plans, ideas, swipes, messages, expenses, tickets, partnerName, partnerHere, go,
-    edit: (a, d) => setSheet({ a: a === 'new' ? null : a, day: d === undefined ? day : d }), openBookings: () => setBookings(true), openStamps: () => setStamps(true), reload: load, toggleDone, asked
+    show: (a) => setDetail(a.id),
+    edit: (a, d) => { setDetail(null); setSheet({ a: a === 'new' ? null : a, day: d === undefined ? day : d }); }, openBookings: () => setBookings(true), openStamps: () => setStamps(true), reload: load, toggleDone, asked
   };
+  const shown = acts.find((a) => a.id === detail);
   const myVoted = new Set(swipes.filter((s) => s.user_id === me.id).map((s) => s.idea_id));
   const toSwipe = ideas.filter((i) => !i.matched && !myVoted.has(i.id)).length;
   const fmt = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
@@ -164,7 +169,7 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
         <button className="icon-btn" onClick={onBack} aria-label="Retour aux voyages"><Icon name="back" /></button>
         <div style={{ flex: 1, minWidth: 0 }}>
           <h1><span className="dot" style={{ width: 10, height: 10, background: trip.color }} />{trip.title}</h1>
-          <p className="mono" style={{ margin: 0 }}>{trip.start_date && trip.end_date ? `${fmt(trip.start_date)} → ${fmt(trip.end_date)} · ${days.length} j` : 'Dates à définir'}</p>
+          <p className="trip-dates">{trip.start_date && trip.end_date ? `${fmt(trip.start_date)} → ${fmt(trip.end_date)}` : 'Dates à définir'}</p>
         </div>
         <button className={'here' + (partnerHere ? ' on' : '')} onClick={() => go('us')} aria-label={partnerHere ? `${partnerName} est dans l'app` : `${partnerName} n'est pas connectée`}>
           <span className="avatar sm" style={{ background: 'var(--partner)', color: '#fff' }}>{partnerName[0]?.toUpperCase()}</span>
@@ -199,6 +204,7 @@ export default function Trip({ ctx, trip: initial, onBack, initialTab, initialDa
       {bookings && <Bookings d={data} onClose={() => setBookings(false)} />}
       {stamps && <Stamps d={data} onClose={() => setStamps(false)} />}
       {hit && <StampHit a={hit} onClose={endHit} onOpen={() => { setHit(null); setStamps(true); }} />}
+      {shown && <ActivityDetails key={shown.id} a={shown} d={data} onClose={() => setDetail(null)} />}
       {sheet && <ActivitySheet tripId={trip.id} days={days} day={sheet.day} activity={sheet.a} tickets={tickets.filter((x) => x.activity_id === sheet.a?.id)} onTickets={load} onClose={() => { setSheet(null); load(); }} />}
       {searching && <Search islandId={island.id} tripId={trip.id} onClose={() => { setSearching(false); load(); }} onShow={(_id, d) => { setSearching(false); load(); go('days', d); }} />}
       {editTrip && <TripForm islandId={island.id} trip={trip} onClose={() => setEditTrip(false)} onDeleted={onBack} />}

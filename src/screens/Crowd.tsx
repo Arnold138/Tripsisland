@@ -30,30 +30,39 @@ export function CrowdBadge({ crowd, onClick, busy }: { crowd?: CrowdInfo | null;
   );
 }
 
-/** Détail : courbe heure par heure (6 h → 23 h), meilleur créneau, à éviter. */
-export function CrowdSheet({ title, crowd, onClose, onRefresh, busy }: { title: string; crowd: CrowdInfo; onClose: () => void; onRefresh?: () => void; busy?: boolean }) {
+/** Courbe heure par heure (6 h → 23 h), meilleur créneau, à éviter. */
+export function CrowdDetail({ crowd }: { crowd: CrowdInfo }) {
   const c = COLORS[crowd.level - 1];
   const max = Math.max(1, ...crowd.hours);
   const best = crowd.hours.reduce((b, v, i) => (v > 0 && (b < 0 || v < crowd.hours[b]) ? i : b), -1);
+  return (
+    <>
+      <p style={{ margin: 0, fontSize: 22, fontWeight: 700, color: TEXT[crowd.level - 1] }}>{crowd.label}</p>
+      <div className="crowd-chart" role="img" aria-label={`Fréquentation par heure. Le plus calme vers ${best + 6} h.`}>
+        {crowd.hours.map((v, i) => (
+          <div key={i} className="crowd-col">
+            <span style={{ height: `${Math.max(3, (v / max) * 100)}%`, background: v === 0 ? 'var(--line)' : i === best ? '#1FAF5B' : c, opacity: v === 0 ? 1 : 0.35 + 0.65 * (v / max) }} />
+            <small>{(i + 6) % 3 === 0 ? `${i + 6}h` : ''}</small>
+          </div>
+        ))}
+      </div>
+      {crowd.best && <p className="crowd-line ok"><b>Le mieux</b> {crowd.best}</p>}
+      {crowd.avoid && <p className="crowd-line bad"><b>À éviter</b> {crowd.avoid}</p>}
+      {crowd.note && <p className="sub" style={{ margin: 0 }}>{crowd.note}</p>}
+      <p className="mono" style={{ margin: 0, textTransform: 'none' }}>Estimation par l’IA selon la saison et le jour, pas une mesure en direct.</p>
+    </>
+  );
+}
+
+/** Fiche d'affluence (recherche). */
+export function CrowdSheet({ title, crowd, onClose, onRefresh, busy }: { title: string; crowd: CrowdInfo; onClose: () => void; onRefresh?: () => void; busy?: boolean }) {
   return (
     <>
       <div className="sheet-back" onClick={onClose} />
       <div className="sheet" role="dialog" aria-label={`Affluence de ${title}`}>
         <p className="mono" style={{ margin: 0 }}>Affluence estimée{crowd.when ? ' · ' + crowd.when : ''}</p>
         <h2 style={{ display: 'flex', alignItems: 'center', gap: 10 }}>{title}</h2>
-        <p style={{ margin: 0, fontSize: 22, fontWeight: 700, color: TEXT[crowd.level - 1] }}>{crowd.label}</p>
-        <div className="crowd-chart" role="img" aria-label={`Fréquentation par heure. Le plus calme vers ${best + 6} h.`}>
-          {crowd.hours.map((v, i) => (
-            <div key={i} className="crowd-col">
-              <span style={{ height: `${Math.max(3, (v / max) * 100)}%`, background: v === 0 ? 'var(--line)' : i === best ? '#1FAF5B' : c, opacity: v === 0 ? 1 : 0.35 + 0.65 * (v / max) }} />
-              <small>{(i + 6) % 3 === 0 ? `${i + 6}h` : ''}</small>
-            </div>
-          ))}
-        </div>
-        {crowd.best && <p className="crowd-line ok"><b>Le mieux</b> {crowd.best}</p>}
-        {crowd.avoid && <p className="crowd-line bad"><b>À éviter</b> {crowd.avoid}</p>}
-        {crowd.note && <p className="sub" style={{ margin: 0 }}>{crowd.note}</p>}
-        <p className="mono" style={{ margin: 0, textTransform: 'none' }}>Estimation par l’IA selon la saison et le jour, pas une mesure en direct.</p>
+        <CrowdDetail crowd={crowd} />
         <div className="row">
           {onRefresh && <button className="btn ghost sm" onClick={onRefresh} disabled={busy}>{busy ? 'Estimation…' : 'Réestimer'}</button>}
           <button className="btn sm" onClick={onClose}>Fermer</button>

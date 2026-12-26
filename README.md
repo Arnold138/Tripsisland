@@ -2,6 +2,16 @@
 
 Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux téléphones.
 
+## Nouveautés de la version 0.23 — Jours et Match plus simples
+- **Jours** : une seule étape en grand (l'heure, le lieu, une phrase, « Y aller » et « Fait »), les autres sur une ligne. Aujourd'hui, elle suit l'heure.
+- **Un seul signal par étape** : à réserver, puis forte affluence, puis billet, puis réservé.
+- **« Tout savoir »** : une fiche garde tout le reste, toujours dans le même ordre (réservation, notes, lieu, trajet, pourquoi, affluence heure par heure, origine, modifier).
+- **Pourquoi ce jour** : toucher la date. **Réservations** et **Pourquoi ce programme** : en bas, sous « Pour tout le voyage ».
+- **À placer** : toucher un lieu ouvre tous les jours du voyage avec leur ville.
+- **Match** : une carte, « Non » et « Oui ». Tes oui et la recherche d'idées s'ouvrent chacun dans une fiche. Le swipe ne change pas.
+- « Y aller », le jour même, part de l'endroit où vous êtes.
+- Aucun changement en base, aucun appel payant ajouté.
+
 ## Nouveautés de la version 0.22 — Les nouveautés préviennent
 - **Tampon** : quand l'un coche une activité, l'autre reçoit une notification qui ouvre le carnet.
 - **Dépense** : quand l'un en note une, l'autre reçoit le montant ; toucher ouvre le ticket du jour. Rien pour ce qu'on paie pour soi seul.

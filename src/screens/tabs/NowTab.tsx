@@ -7,7 +7,7 @@ import StoryButton from '../StoryButton';
 import NowHero from '../NowHero';
 import Board from '../Board';
 import { boardDate } from '../../lib/board';
-import { ActivityCard, LegRow } from './DaysTab';
+import { DayList } from './DaysTab';
 import { BookingBar } from '../Bookings';
 import { Stamp } from '../Stamps';
 import PosterButton from '../Poster';
@@ -92,9 +92,8 @@ export default function NowTab({ d }: { d: TripData }) {
         <>
           <div className="sec-head"><h2>{during ? 'Aujourd’hui' : 'Premier jour'}</h2><button onClick={() => d.go('days', focusDay)}>Tout le jour ›</button></div>
           {dayActs.length === 0 && <div className="empty"><p>Rien de prévu pour l’instant.</p></div>}
-          {dayActs.slice(0, during ? 20 : 3).map((a, i) => (
-            <div key={a.id}>{i > 0 && <LegRow a={dayActs[i - 1]} b={a} />}<ActivityCard a={a} d={d} from={i > 0 ? dayActs[i - 1] : null} /></div>
-          ))}
+          {/* pendant le voyage, l'étape en cours est déjà en grand au-dessus */}
+          <DayList list={dayActs.slice(0, during ? 20 : 3)} d={d} open={null} />
         </>
       )}
 

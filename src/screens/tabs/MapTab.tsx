@@ -6,7 +6,7 @@ import { byTime, daysUntil, estimateLeg, fmtMin } from '../../lib/logic';
 import { useOffline } from '../../lib/offline';
 import type { Activity } from '../../lib/supabase';
 import StoryButton from '../StoryButton';
-import { ActivityCard } from './DaysTab';
+import { StepCard } from './DaysTab';
 import { shortDay, type TripData } from '../Trip';
 
 type Pt = Activity & { lat: number; lon: number };
@@ -102,7 +102,7 @@ export default function MapTab({ d, day, setDay }: { d: TripData; day: string | 
         </div>
       </div>
       {selected ? (
-        <div className="map-card"><ActivityCard a={selected} d={d} from={(() => { const i = shown.indexOf(selected); return i > 0 && shown[i - 1].day === selected.day ? shown[i - 1] : null; })()} /></div>
+        <div className="map-card"><StepCard a={selected} d={d} /></div>
       ) : (
         <p className="mono" style={{ textAlign: 'center', margin: '10px 0 0', textTransform: 'none' }}>Touchez un numéro pour voir l’activité et lancer l’itinéraire.</p>
       )}

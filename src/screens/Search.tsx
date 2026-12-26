@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { supabase, type Capture, type Place, type Trip } from '../lib/supabase';
 import { analyze } from '../lib/captures';
 import { hasLink, tripDays } from '../lib/logic';
-import { shortAddr } from './tabs/DaysTab';
+import { shortAddr } from './ActivityDetails';
 import Icon from './Icon';
 import CaptureCard, { CaptureButton } from './Captures';
 import ShareSetup from './ShareSetup';

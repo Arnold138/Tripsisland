@@ -13,6 +13,7 @@ const P: Record<string, string> = {
   train: 'M7 4h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM5 11h14M8 21l2-4M16 21l-2-4M8.5 14h.01M15.5 14h.01',
   metro: 'M6 18 4 21M18 18l2 3M7 3h10a2 2 0 0 1 2 2v11H5V5a2 2 0 0 1 2-2zM5 11h14',
   back: 'M15 5l-7 7 7 7',
+  next: 'M9 5l7 7-7 7',
   photo: 'M4 8h3l2-3h6l2 3h3v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   send: 'M4 12l16-8-6 16-2-7z',
   edit: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',

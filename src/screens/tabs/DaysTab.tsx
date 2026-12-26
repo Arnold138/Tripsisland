@@ -1,202 +1,179 @@
-import { useState } from 'react';
-import { supabase, type Activity } from '../../lib/supabase';
-import { CrowdBadge, CrowdSheet, fetchCrowd, type CrowdInfo } from '../Crowd';
+import { useEffect, useRef, useState } from 'react';
+import type { Activity } from '../../lib/supabase';
 import CaptureCard from '../Captures';
-import { byTime, dirLink, estimateLeg, fmtKm, fmtMin, groupByCity, sourceName, type Leg } from '../../lib/logic';
-import { useOffline } from '../../lib/offline';
+import { bookingGroups } from '../../lib/booking';
+import { openStep, rowSignal } from '../../lib/days';
+import { byTime, dirLink, estimateLeg, fmtMin, groupByCity, paragraphs } from '../../lib/logic';
+import { minutesNow } from '../../lib/now';
+import { useOffline, useToday } from '../../lib/offline';
+import { DoneButton, GoButton, MODE, has } from '../ActivityDetails';
 import Icon from '../Icon';
-import InfoButton from '../Info';
-import { BookingBadge, BookingBar } from '../Bookings';
+import { useNow } from '../NowHero';
+import Sheet from '../Sheet';
 import { TicketButton } from '../Tickets';
-import { longDay, type TripData } from '../Trip';
+import { longDay, shortDay, type TripData } from '../Trip';
 
-const short = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '').toUpperCase();
+const short = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '');
 const num = (d: string) => new Date(d + 'T12:00:00').getDate();
-const MODE: Record<Leg['mode'], [string, string]> = { walking: ['walk', 'à pied'], transit: ['metro', 'en métro / train'], train: ['train', 'en train rapide'] };
-/** Adresse courte : sans « Japon », sans code postal. */
-export const shortAddr = (s: string) => s.replace(/^Japon,\s*/, '').replace(/,?\s*Japon$/, '').replace(/〒?\s*\d{3}-\d{4}\s*/, '').trim();
-const has = (a: Activity): a is Activity & { lat: number; lon: number } => a.lat != null && a.lon != null;
+const ticketsOf = (a: Activity, d: TripData) => d.tickets.filter((t) => t.activity_id === a.id);
 
-/** Une activité : on voit tout de suite quoi faire (Itinéraire, C'est fait), et on la touche pour la modifier. */
-export function ActivityCard({ a, d, from }: { a: Activity; d: TripData; from?: Activity | null }) {
-  const offline = useOffline(); // hors ligne : on lit tout, on ne modifie rien
-  const mine = a.created_by === d.ctx.me.id;
-  const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const crowd = (a as Activity & { crowd?: CrowdInfo | null }).crowd ?? null;
-  const estimate = async () => {
-    setBusy(true); setErr(null);
-    const r = await fetchCrowd({ name: a.title, address: a.address, date: a.day, activityId: a.id });
-    setBusy(false);
-    if (r.error) setErr(r.error); else { setOpen(true); d.reload(); }
-  };
-  const place = async (day: string) => { await supabase.from('activities').update({ day }).eq('id', a.id); d.reload(); };
+function SignalLine({ a, d }: { a: Activity; d: TripData }) {
+  const s = rowSignal(a, ticketsOf(a, d).length);
+  return s && <span className={'signal ' + s.tone}>{s.tone === 'ok' && <Icon name="check" size={15} />}{s.text}</span>;
+}
+
+/** L'étape du moment, en grand : l'heure, le lieu, une phrase, deux boutons. Tout le reste est derrière « Tout savoir ». */
+export function StepCard({ a, d, label }: { a: Activity; d: TripData; label?: string }) {
+  const text = a.notes ?? a.why;
   return (
-    <article className={'act2' + (a.done ? ' done' : '')}>
-      <button className="act2-main" onClick={() => d.edit(a)} aria-label={`Modifier ${a.title}`}>
-        <span className="act2-top">
-          <span className="act2-time">{a.time ?? 'Libre'}</span>
-          {a.tag && <span className="tag">{a.tag}</span>}
-          {!mine && a.created_by && <span className="by">Ajouté par {d.partnerName}</span>}
-        </span>
-        <b>{a.title}</b>
-        {a.notes && <span className="m clamp">{a.notes}</span>}
-        {(a.station || a.address) && (
-          <span className="where"><Icon name={a.station ? 'metro' : 'pin'} size={15} />{a.station ? `Station la plus proche : ${a.station}` : shortAddr(a.address!)}</span>
-        )}
-      </button>
-      <div className="act2-meta">
-        <InfoButton kicker={a.day ? longDay(a.day) : 'À placer'} title={a.title} text={a.why} />
-        {(crowd || !offline) && <CrowdBadge crowd={crowd} busy={busy} onClick={() => (crowd ? setOpen(true) : estimate())} />}
-        <BookingBadge a={a} onClick={() => d.edit(a)} />
-        {a.source_url && <a className="source-link" href={a.source_url} target="_blank" rel="noopener noreferrer">Vu sur {sourceName(a.source_url) ?? 'le web'} ›</a>}
-        {err && <span className="err" style={{ margin: 0, fontSize: 12 }}>{err}</span>}
-      </div>
-      {!a.day && d.days.length > 0 && (
-        <div className="place-days" role="group" aria-label={`Placer ${a.title} dans un jour`}>
-          <span className="mono" style={{ flex: 'none' }}>Placer :</span>
-          {d.days.map((x) => <button key={x} disabled={offline} onClick={() => place(x)}>{new Date(x + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }).replace('.', '')}</button>)}
-        </div>
-      )}
-      <TicketButton a={a} tickets={d.tickets.filter((t) => t.activity_id === a.id)} />
-      <div className="act2-actions">
-        <a className="pill" href={dirLink(a, from && has(from) ? from : null)} target="_blank" rel="noopener">
-          <Icon name="walk" size={18} /> Itinéraire
-        </a>
-        <button className={'pill' + (a.done ? ' ok' : ' dark')} disabled={offline} onClick={() => d.toggleDone(a)} aria-pressed={a.done}>
-          <Icon name={a.done ? 'check' : 'check'} size={18} /> {a.done ? 'Fait' : 'C’est fait'}
-        </button>
-      </div>
-      {open && crowd && <CrowdSheet title={a.title} crowd={crowd} busy={busy} onClose={() => setOpen(false)} onRefresh={offline ? undefined : estimate} />}
+    <article className={'step' + (a.done ? ' done' : '')}>
+      <p className="step-k">{label && <i />}<time>{a.time?.slice(0, 5) ?? 'Libre'}</time>{label && <span>{label}</span>}</p>
+      <h3>{a.title}</h3>
+      {text && <p className="step-text">{text}</p>}
+      <SignalLine a={a} d={d} />
+      <div className="step-acts"><GoButton a={a} d={d} /><DoneButton a={a} d={d} /></div>
+      <TicketButton a={a} tickets={ticketsOf(a, d)} />
+      <button className="step-more" onClick={() => d.show(a)} aria-label={`Tout savoir : ${a.title}`}>Tout savoir <Icon name="next" size={16} /></button>
     </article>
   );
 }
 
-/** Trajet estimé entre deux activités, avec lien Google Maps depuis l'une vers l'autre. */
-export function LegRow({ a, b }: { a: Activity; b: Activity }) {
-  if (!has(a) || !has(b)) {
-    return <div className="leg muted"><span className="leg-line" /><span>Trajet : lieu à préciser</span></div>;
-  }
+/** Une étape sur une ligne : l'heure, le nom, et un seul signal s'il compte. */
+function StepRow({ a, d }: { a: Activity; d: TripData }) {
+  return (
+    <button className={'step-row' + (a.done ? ' done' : '')} onClick={() => d.show(a)}>
+      <time>{a.day ? a.time?.slice(0, 5) ?? 'Libre' : <Icon name="pin" />}</time>
+      <span><b>{a.title}</b><SignalLine a={a} d={d} /></span>
+      {a.day ? <Icon name={a.done ? 'check' : 'next'} size={18} /> : <em>Placer</em>}
+    </button>
+  );
+}
+
+/** Trajet estimé entre deux étapes ; le toucher ouvre Google Maps. */
+function LegRow({ a, b }: { a: Activity; b: Activity }) {
+  if (!has(a) || !has(b)) return <div className="gap" />;
   const l = estimateLeg(a, b);
   const [ic, label] = MODE[l.mode];
   return (
-    <a className="leg" href={dirLink(b, a, l.mode)} target="_blank" rel="noopener" aria-label={`Trajet estimé ${fmtMin(l.minutes)} ${label}, ouvrir l'itinéraire`}>
-      <span className="leg-line" /><Icon name={ic} size={16} />
-      <span><b>≈ {fmtMin(l.minutes)}</b> {label} · {fmtKm(l.km)}</span><span className="leg-go">Itinéraire ›</span>
+    <a className="hop" href={dirLink(b, a, l.mode)} target="_blank" rel="noopener" aria-label={`Trajet estimé ${fmtMin(l.minutes)} ${label}, ouvrir l'itinéraire`}>
+      <i /><Icon name={ic} size={17} /><span>≈ {fmtMin(l.minutes)} {label}</span>
     </a>
+  );
+}
+
+/** Le jour en une colonne ; `open` est l'étape montrée en grand. */
+export function DayList({ list, d, open }: { list: Activity[]; d: TripData; open: { a: Activity; label: string } | null }) {
+  return (
+    <div className="day-list">
+      {list.map((a, i) => (
+        <div key={a.id}>
+          {i > 0 && <LegRow a={list[i - 1]} b={a} />}
+          {open?.a.id === a.id ? <StepCard a={a} d={d} label={open.label} /> : <StepRow a={a} d={d} />}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Le jour et le voyage expliqués, à un seul endroit. */
+function DaySheet({ kicker, title, parts, onClose }: { kicker: string; title: string; parts: [string, string | null | undefined][]; onClose: () => void }) {
+  return (
+    <Sheet title={title} kicker={kicker} onClose={onClose}>
+      {parts.map(([t, text]) => text?.trim() && (
+        <section key={t} className="block"><h3>{t}</h3>{paragraphs(text).map((p, i) => <p key={i}>{p}</p>)}</section>
+      ))}
+    </Sheet>
   );
 }
 
 export default function DaysTab({ d, day, setDay }: { d: TripData; day: string | null; setDay: (x: string | null) => void }) {
   const { acts, captures, days, plans, trip } = d;
   const offline = useOffline();
+  const today = useToday();
+  const now = useNow();
+  const strip = useRef<HTMLDivElement>(null);
+  const [about, setAbout] = useState<'day' | 'trip' | null>(null);
   const plan = day ? plans[day] : undefined;
   const unplaced = acts.filter((a) => !a.day);
+  const waiting = unplaced.length + captures.length;
   const list = byTime(day === null ? unplaced : acts.filter((a) => a.day === day));
   const count = (x: string) => acts.filter((a) => a.day === x).length;
   const groups = day === null ? groupByCity(list, days.map((x) => plans[x]?.city)) : [];
-  const first = list.find((a) => a.station) ?? null;
   const idx = day ? days.indexOf(day) : -1;
   const total = list.reduce((n, a, i) => { const p = list[i - 1]; return i && has(a) && has(p) ? n + estimateLeg(p, a).minutes : n; }, 0);
+  const groupsToBook = bookingGroups(acts);
+  const toBook = groupsToBook.open.length + groupsToBook.soon.length;
+  const facts = [plan?.city, list.length ? `${list.length} étape${list.length > 1 ? 's' : ''}` : 'rien de prévu', total > 0 && `≈ ${fmtMin(total)} de trajet`].filter(Boolean).join(' · ');
+
+  // Le jour choisi reste visible dans la rangée.
+  useEffect(() => {
+    const box = strip.current, el = box?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (box && el) box.scrollLeft = el.offsetLeft - box.offsetLeft - (box.clientWidth - el.clientWidth) / 2;
+  }, [day, days.length]);
+
+  const step = (x: string | undefined, way: 'back' | 'next') => (x
+    ? <button className={way} onClick={() => { setDay(x); window.scrollTo({ top: 0 }); }} aria-label={`${way === 'back' ? 'Jour précédent' : 'Jour suivant'} : ${longDay(x)}`}><Icon name={way} size={18} /><span>{shortDay(x)}</span></button>
+    : <span />);
 
   return (
     <section className="tab-body" aria-label="Programme jour par jour">
-      <div className="days" role="group" aria-label="Jours">
-        <button className={'day todo' + (unplaced.length || captures.length ? ' has' : '')} aria-pressed={day === null} onClick={() => setDay(null)} style={{ minWidth: 76 }} aria-label={`À placer : ${unplaced.length} activités sans jour`}>
-          <small>À PLACER</small><b>{unplaced.length}</b><span className="pips" />
+      <div className="days" role="group" aria-label="Jours" ref={strip}>
+        <button className={'day todo' + (waiting ? ' has' : '')} aria-pressed={day === null} onClick={() => setDay(null)} aria-label={`À placer : ${unplaced.length} activités sans jour${captures.length ? `, ${captures.length} posts à valider` : ''}`}>
+          <small>À placer</small><b>{waiting}</b>
         </button>
         {days.map((x, i) => (
-          <button key={x} className="day" aria-pressed={day === x} onClick={() => setDay(x)} aria-label={`Jour ${i + 1}, ${longDay(x)}, ${count(x)} activités`}>
+          <button key={x} className={'day' + (x === today ? ' now' : '')} aria-pressed={day === x} onClick={() => setDay(x)} aria-label={`Jour ${i + 1}, ${longDay(x)}, ${count(x)} activités${plans[x]?.city ? ', ' + plans[x].city : ''}`}>
             <small>{short(x)}</small><b>{num(x)}</b>
             {plans[x]?.city && <em className="day-city">{plans[x].city}</em>}
-            <span className="pips">{Array.from({ length: Math.min(3, count(x)) }).map((_, k) => <i key={k} />)}</span>
           </button>
         ))}
       </div>
-      {day !== null && captures.length > 0 && (
-        <button className="todo-bar" onClick={() => setDay(null)}>
-          <b>{captures.length}</b> post{captures.length > 1 ? 's' : ''} à valider <span>Voir ›</span>
-        </button>
-      )}
-      {day !== null && unplaced.length > 0 && (
-        <button className="todo-bar" onClick={() => setDay(null)}>
-          <b>{unplaced.length}</b> lieu{unplaced.length > 1 ? 'x' : ''} à placer dans un jour <span>Organiser ›</span>
-        </button>
-      )}
 
-      {trip.status !== 'past' && <BookingBar d={d} />}
-
-      {trip.why && <InfoBar title="Pourquoi ce programme" text={trip.why} />}
-
-      <div className="day-head">
-        <div>
-          <p className="mono" style={{ margin: 0 }}>{day ? `Jour ${idx + 1} sur ${days.length}` : 'Pas encore de jour'}</p>
-          <h2>{day ? longDay(day) : 'À placer'}</h2>
-          {day && (plan?.city || plan?.why) && (
-            <div className="row" style={{ gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
-              {plan?.city && <span className="city-chip"><Icon name="pin" size={14} />{plan.city}</span>}
-              <InfoButton kicker={`Jour ${idx + 1}`} title={`${longDay(day)}${plan?.city ? ' · ' + plan.city : ''}`} text={plan?.why} label="Pourquoi ce jour" />
-            </div>
-          )}
-          {!day && <p className="sub" style={{ margin: '2px 0 0', fontSize: 14 }}>Touchez un jour sous chaque lieu pour le planifier.</p>}
-        </div>
-        {day && <div className="row" style={{ gap: 6 }}>
-          <button className="icon-btn" disabled={idx <= 0} onClick={() => setDay(days[idx - 1])} aria-label="Jour précédent"><Icon name="back" /></button>
-          <button className="icon-btn" disabled={idx >= days.length - 1} onClick={() => setDay(days[idx + 1])} aria-label="Jour suivant" style={{ transform: 'scaleX(-1)' }}><Icon name="back" /></button>
-        </div>}
+      <div className="day-top">
+        {day ? (
+          <button onClick={() => setAbout('day')} aria-label={`${longDay(day)}, ${facts}. Pourquoi ce jour`}>
+            <h2>{longDay(day)}</h2><p>{facts}<Icon name="info" size={16} /></p>
+          </button>
+        ) : (
+          <div><h2>À placer</h2><p>Touche un lieu pour lui choisir un jour.</p></div>
+        )}
+        {day && list.length > 0 && <button className="icon-btn" onClick={() => d.go('map', day)} aria-label="Voir ce jour sur la carte"><Icon name="map" /></button>}
       </div>
 
-      {list.length > 0 && day && (
-        <div className="day-sum">
-          <span><b>{list.length}</b> activité{list.length > 1 ? 's' : ''}</span>
-          {total > 0 && <span>≈ <b>{fmtMin(total)}</b> de trajets</span>}
-          <button onClick={() => d.go('map', day)}><Icon name="map" size={16} /> Voir sur la carte</button>
-        </div>
-      )}
-      {first && day && (
-        <div className="start"><Icon name="metro" size={18} /><span>Départ conseillé : <b>{first.station}</b></span></div>
-      )}
-
       {day === null && captures.length > 0 && (
-        <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }} aria-label="À valider">
-          <div className="city-head"><h3>À valider</h3><span className="mono">{captures.length}</span></div>
+        <section className="city-group" aria-label="À valider">
+          <div className="city-head"><h3>À valider</h3></div>
           {captures.map((c) => <CaptureCard key={c.id} capture={c} onChange={d.reload} />)}
         </section>
       )}
       {groups.map((g) => (
-        <section key={g.city} style={{ display: 'flex', flexDirection: 'column', gap: 8 }} aria-label={g.city}>
-          <div className="city-head"><h3>{g.city}</h3><span className="mono">{g.items.length}</span></div>
-          {g.items.map((a) => <ActivityCard key={a.id} a={a} d={d} />)}
+        <section key={g.city} className="city-group" aria-label={g.city}>
+          <div className="city-head"><h3>{g.city}</h3></div>
+          {g.items.map((a) => <StepRow key={a.id} a={a} d={d} />)}
         </section>
       ))}
-      {day !== null && <div style={{ display: 'flex', flexDirection: 'column' }}>
-        {list.map((a, i) => (
-          <div key={a.id}>
-            {i > 0 && <LegRow a={list[i - 1]} b={a} />}
-            <ActivityCard a={a} d={d} from={i > 0 ? list[i - 1] : null} />
-          </div>
-        ))}
-      </div>}
+      {day !== null && <DayList list={list} d={d} open={openStep(list, day, today, minutesNow(now))} />}
       {list.length === 0 && (day !== null || captures.length === 0) && (
         <div className="empty">
           <p>{day ? 'Rien de prévu ce jour-là.' : 'Les idées gardées sans jour arrivent ici. Colle un lien ou une capture depuis la loupe pour en ajouter.'}</p>
+          {day && <button className="link-btn" onClick={() => d.go('match')}>Choisir dans vos idées ›</button>}
         </div>
       )}
-      <div className="row" style={{ marginTop: 12 }}>
-        <button className="btn" disabled={offline} onClick={() => d.edit('new', day)}><Icon name="plus" /> Ajouter</button>
-        <button className="btn ghost" onClick={() => d.go('match')}><Icon name="heart" /> Depuis les idées</button>
-      </div>
-    </section>
-  );
-}
+      <button className="btn ghost add" disabled={offline} onClick={() => d.edit('new', day)}><Icon name="plus" /> Ajouter une étape</button>
+      {day && <div className="day-steps">{step(days[idx - 1], 'back')}{step(days[idx + 1], 'next')}</div>}
 
-/** Bandeau repliable en haut des jours : la logique globale du voyage. */
-function InfoBar({ title, text }: { title: string; text: string }) {
-  return (
-    <div className="info-bar">
-      <Icon name="info" size={18} /><span>{title}</span>
-      <InfoButton kicker="Le plan" title={title} text={text} label="Lire" />
-    </div>
+      {((trip.status !== 'past' && (toBook > 0 || groupsToBook.booked.length > 0)) || trip.why?.trim()) && (
+        <section className="whole" aria-label="Pour tout le voyage">
+          <h3>Pour tout le voyage</h3>
+          {trip.status !== 'past' && (toBook > 0 || groupsToBook.booked.length > 0) && (
+            <button onClick={d.openBookings}><Icon name="ticket" /><span>Réservations</span><em className={toBook ? 'alert' : ''}>{toBook ? `${toBook} à faire` : 'Tout est réglé'}</em><Icon name="next" size={16} /></button>
+          )}
+          {trip.why?.trim() && <button onClick={() => setAbout('trip')}><Icon name="info" /><span>Pourquoi ce programme</span><Icon name="next" size={16} /></button>}
+        </section>
+      )}
+
+      {about === 'day' && day && <DaySheet kicker={`Jour ${idx + 1} sur ${days.length}`} title={longDay(day)} parts={[['En bref', facts], ['Départ conseillé', list.find((a) => a.station)?.station], ['Pourquoi ce jour', plan?.why]]} onClose={() => setAbout(null)} />}
+      {about === 'trip' && <DaySheet kicker={trip.title} title="Pourquoi ce programme" parts={[['Le plan', trip.why]]} onClose={() => setAbout(null)} />}
+    </section>
   );
 }
