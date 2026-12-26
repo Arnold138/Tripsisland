@@ -546,3 +546,29 @@ button { cursor: pointer; }
 :root[data-theme='dark'] .tabs button[aria-pressed='true'] { background: var(--chip); }
 .ticket-view { color: var(--ink); }
 :root[data-theme='dark'] .slot::before { background: #45433E; }
+
+/* v0.21 : ligne du voyage */
+.line-bar { border: 0; width: 100%; background: var(--surface); border-radius: 22px; padding: 14px 16px 18px; text-align: left; }
+.line-bar b { display: block; font-size: 17px; letter-spacing: -.02em; }
+.line-bar small { font-size: 13px; color: var(--muted); }
+.line-mini { position: relative; display: flex; justify-content: space-between; align-items: center; height: 22px; margin: 12px 16px 0; }
+.line-mini::before, .line-mini::after { content: ''; position: absolute; left: 0; height: 7px; border-radius: 9px; background: var(--line); width: 100%; }
+.line-mini::after { background: var(--accent); width: calc(var(--at) * 100%); }
+.line-mini i { position: relative; z-index: 1; width: 13px; height: 13px; margin: 0 -6.5px; border-radius: 50%; border: 3px solid var(--ink); background: var(--surface); }
+.line-mini i.on { background: var(--ink); }
+.line-mini em { position: absolute; z-index: 2; left: calc(var(--at) * 100% - 16px); width: 32px; height: 20px; border-radius: 7px; background: var(--ink); }
+.line-mini em::after { content: ''; position: absolute; right: 5px; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.line-screen .trip-head h1 { font-size: 21px; display: block; }
+.line-map { position: relative; flex: none; width: 350px; max-width: 100%; }
+.line-map svg { display: block; }
+.line-track, .line-done { fill: none; stroke: var(--line); stroke-width: 15; stroke-linecap: round; }
+.line-done { stroke: var(--accent); stroke-linecap: butt; stroke-dasharray: 1; }
+.line-stop { fill: var(--surface); stroke: var(--ink); stroke-width: 5; }
+.line-stop.on { fill: var(--ink); }
+.line-train { fill: var(--ink); stroke: var(--bg); stroke-width: 3; }
+.line-train rect + rect { fill: var(--bg); stroke: none; }
+.line-train circle { fill: var(--accent); stroke: none; }
+.line-label { position: absolute; min-height: 48px; max-width: 140px; border: 0; background: none; padding: 0 8px; text-align: left; }
+.line-label b { display: block; font-size: 18px; letter-spacing: -.02em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.line-label small { font-size: 13px; color: var(--muted2); }
+.line-label[aria-current] small { color: var(--ink); font-weight: 700; }

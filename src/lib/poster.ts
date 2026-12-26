@@ -8,8 +8,10 @@ export type Pt = { x: number; y: number };
 export type Box = { x: number; y: number; w: number; h: number };
 export type PosterData = { title: string; dates: string; stops: Stop[]; /** Trajet, en indices de `stops`. */ path: number[]; stats: [number, string][] };
 
-const low = (s: string) => s.toLocaleLowerCase('fr').normalize('NFD').replace(/\p{M}/gu, '').trim();
+export const low = (s: string) => s.toLocaleLowerCase('fr').normalize('NFD').replace(/\p{M}/gu, '').trim();
 const NOT_CITY = /^(vol|depart|retour|arrivee|trajet|transit|avion|en route|voyage)\b/;
+/** « Vol », « Départ »… : une étape du programme, pas une ville. */
+export const isCity = (s: string) => !NOT_CITY.test(low(s));
 const median = (l: number[]) => [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)];
 const many = (n: number, s: string) => s + (n > 1 ? 's' : '');
 
@@ -17,7 +19,7 @@ export function posterData(trip: { title: string; start_date: string | null; end
   const order: { city: string; key: string }[] = [], pts = new Map<string, { lat: number; lon: number }[]>(), names = new Map<string, string>();
   for (const day of days) {
     const city = plans[day]?.city?.trim();
-    if (!city || NOT_CITY.test(low(city))) continue;
+    if (!city || !isCity(city)) continue;
     const key = low(city);
     names.set(key, names.get(key) ?? city);
     if (order[order.length - 1]?.key !== key) order.push({ city, key });

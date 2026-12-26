@@ -2,6 +2,11 @@
 
 Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux téléphones.
 
+## Nouveautés de la version 0.21 — La ligne du voyage
+- **Vos villes en plan de métro**, dans Maintenant : un arrêt par étape, avec la date et le nombre de jours. Le train avance un peu chaque jour du voyage.
+- À l'ouverture, le train parcourt toute la ligne puis revient à sa place. Toucher un arrêt ouvre son premier jour.
+- Calculée depuis les villes de l'onglet Jours, même sans réseau. Aucun appel payant, rien ne change dans la base.
+
 ## Nouveautés de la version 0.20 — Mode sombre, tire le cordon
 - **Un cordon pend sur l'accueil** : tire et lâche, la nuit s'étend depuis la boule et toute l'app devient sombre. Un appui marche aussi, comme l'interrupteur dans Paramètres.
 - Chaque téléphone garde son choix, même hors ligne. La carte et le globe ont leurs couleurs de nuit.

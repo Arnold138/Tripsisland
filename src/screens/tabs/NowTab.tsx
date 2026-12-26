@@ -11,6 +11,7 @@ import { ActivityCard, LegRow } from './DaysTab';
 import { BookingBar } from '../Bookings';
 import { Stamp } from '../Stamps';
 import PosterButton from '../Poster';
+import LineButton from '../Line';
 import { longDay, type TripData } from '../Trip';
 
 export default function NowTab({ d }: { d: TripData }) {
@@ -82,6 +83,8 @@ export default function NowTab({ d }: { d: TripData }) {
           <button onClick={() => d.go('us')}><Icon name="chat" /><b>{partnerName}</b><span>{lastMsg ? '« ' + lastMsg.body.slice(0, 22) + (lastMsg.body.length > 22 ? '… »' : ' »') : 'lui écrire'}</span></button>
         </div>
       )}
+
+      <LineButton d={d} past={past} />
 
       <Expenses d={d} past={past} />
 
