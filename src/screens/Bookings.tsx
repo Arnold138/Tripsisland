@@ -1,21 +1,9 @@
 import { useState } from 'react';
 import { supabase, type Activity, type Booking } from '../lib/supabase';
-import { bookingGroups, bookingState, cleanUrl, fmtOpening } from '../lib/booking';
+import { bookingGroups, cleanUrl, fmtOpening } from '../lib/booking';
 import { useOffline } from '../lib/offline';
 import Icon from './Icon';
 import { longDay, type TripData } from './Trip';
-
-/** Étiquette sur la carte d'une activité ; la toucher ouvre la fiche. */
-export function BookingBadge({ a, onClick }: { a: Activity; onClick: () => void }) {
-  const s = bookingState(a);
-  if (s === 'none' || (s === 'todo' && a.done)) return null;
-  const soon = s === 'todo' && a.booking_opens_at && new Date(a.booking_opens_at) > new Date();
-  return (
-    <button className={'book-badge ' + s} onClick={onClick}>
-      {s === 'booked' ? <><Icon name="check" size={14} /> Réservé</> : soon ? `Ventes le ${fmtOpening(a.booking_opens_at!)}` : 'À réserver'}
-    </button>
-  );
-}
 
 /** Rappel « N à réserver », avec la prochaine ouverture des ventes. */
 export function BookingBar({ d }: { d: TripData }) {

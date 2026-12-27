@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { supabase, type Capture } from '../lib/supabase';
 import { analyze, toActivity } from '../lib/captures';
 import { mapsLink, sourceName } from '../lib/logic';
-import { shortAddr } from './tabs/DaysTab';
+import { shortAddr } from './ActivityDetails';
 import { useOffline } from '../lib/offline';
 import Icon from './Icon';
 

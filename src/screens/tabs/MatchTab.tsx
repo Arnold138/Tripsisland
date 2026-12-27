@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
 import { supabase, type Idea } from '../../lib/supabase';
 import { useOffline } from '../../lib/offline';
+import { paragraphs } from '../../lib/logic';
 import Icon from '../Icon';
+import Sheet from '../Sheet';
 import SwipeCard from '../SwipeCard';
 import type { Vote } from '../../lib/swipe';
 import type { TripData } from '../Trip';
@@ -19,7 +21,7 @@ export default function MatchTab({ d }: { d: TripData }) {
   const [gen, setGen] = useState<string | null>(null);
   const [match, setMatch] = useState<Idea | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
-  const [showFilters, setShowFilters] = useState(false);
+  const [sheet, setSheet] = useState<'idea' | 'yes' | 'new' | null>(null);
   const busyGen = useRef(false);
   const [fly, setFly] = useState<{ id: string; v: Vote } | null>(null); // carte en train de s'envoler
   const [sent, setSent] = useState<string[]>([]); // votes partis d'ici, avant que la base ne réponde
@@ -75,83 +77,99 @@ export default function MatchTab({ d }: { d: TripData }) {
     }
     setGen(msg);
     busyGen.current = false;
-    setShowFilters(false);
+    if (!msg) setSheet(null);
     d.reload();
   };
 
+  const searching = !!gen?.startsWith('Recherche');
+  const gone = fly?.id === current?.id && !!fly;
+  const short = (t: string) => (t.length > 26 ? t.slice(0, 25) + '…' : t);
+
   return (
-    <section className="tab-body" aria-label="Match des idées">
+    <section className="tab-body match" aria-label="Match des idées">
       {current ? (
         <>
           <div className="swipe-room"><div className="swipe-stack">
-          {queue.slice(0, 2).map((current, n) => (
-          <SwipeCard key={current.id} front={n === 0} disabled={offline} fly={n === 0 && fly?.id === current.id ? fly.v : null} onFly={(v) => setFly({ id: current.id, v })} onVote={(v) => vote(current, v)}>
+          {queue.slice(0, 2).map((i, n) => (
+          <SwipeCard key={i.id} front={n === 0} disabled={offline} fly={n === 0 && fly?.id === i.id ? fly.v : null} onFly={(v) => { setSheet(null); setFly({ id: i.id, v }); }} onVote={(v) => vote(i, v)}>
           <article className="idea">
             <div className="top">
-              <span className="where-pill"><Icon name="pin" size={16} />{current.city ?? 'Lieu à préciser'}</span>
-              <p>{current.title}</p>
-              <span className="mono" style={{ color: 'var(--black)' }}>{current.tag ?? 'IDÉE'}</span>
+              <span className="where-pill"><Icon name="pin" size={16} />{i.city ?? 'Lieu à préciser'}</span>
+              <p>{i.title}</p>
             </div>
             <div className="body">
-              <span className="facts">
-                {current.duration && <span>{current.duration}</span>}
-                {current.price && <span>{current.price}</span>}
-                <span>{current.day ? 'Prévu ' + dayLabel(current.day) : 'Jour libre'}</span>
-              </span>
-              {current.station && <span className="where"><Icon name="metro" size={16} />Départ conseillé : <b>{current.station}</b></span>}
-              {current.why && <p className="sub" style={{ margin: 0 }}>{current.why}</p>}
-              {partnerVote(current.id) === 'yes' && <p style={{ margin: 0, color: 'var(--partner-text)', fontWeight: 600, fontSize: 14 }}>{partnerName} a déjà dit oui</p>}
+              {partnerVote(i.id) === 'yes' && <p className="their-yes"><Icon name="heart" size={18} />{partnerName} a déjà dit oui</p>}
+              {(i.duration || i.price) && <p className="idea-facts">{[i.duration, i.price].filter(Boolean).join(' · ')}</p>}
+              {i.why && <p className="idea-why">{i.why}</p>}
+              <button className="step-more" tabIndex={n ? -1 : undefined} onClick={() => setSheet('idea')}>Tout savoir <Icon name="next" size={16} /></button>
             </div>
           </article>
           </SwipeCard>
           ))}
           </div></div>
-          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24 }}>
-            <button className="round" disabled={offline || fly?.id === current.id} onClick={() => setFly({ id: current.id, v: 'no' })} aria-label="Pas pour nous"><span aria-hidden="true" style={{ fontSize: 22 }}>✕</span></button>
-            <button className="round yes" disabled={offline || fly?.id === current.id} onClick={() => setFly({ id: current.id, v: 'yes' })} aria-label="On veut le faire"><Icon name="heart" size={30} stroke={2.4} /></button>
+          <div className="votes">
+            <button className="vote" disabled={offline || gone} onClick={() => setFly({ id: current.id, v: 'no' })} aria-label="Pas pour nous"><Icon name="close" size={24} /><span>Non</span></button>
+            <button className="vote yes" disabled={offline || gone} onClick={() => setFly({ id: current.id, v: 'yes' })} aria-label="On veut le faire"><Icon name="heart" size={24} stroke={2.4} /><span>Oui</span></button>
           </div>
-          <p className="mono" style={{ textAlign: 'center', margin: 0 }}>{queue.length} idée{queue.length > 1 ? 's' : ''} à swiper</p>
         </>
       ) : (
-        <div className="empty"><p>{ideas.length ? `Tu as tout swipé. Quand ${partnerName} dit oui aussi, l’idée arrive dans son jour — ou touche « Ajouter » ci-dessous.` : 'Pas encore d’idées : choisis un type et une ville, puis lance la recherche.'}</p></div>
+        <div className="empty">
+          <p>{ideas.length ? `Tu as tout vu. Quand ${partnerName} dit oui aussi, l’idée arrive dans son jour.` : 'Pas encore d’idées.'}</p>
+          <button className="btn" style={{ marginTop: 14 }} onClick={() => setSheet('new')}>Trouver des idées</button>
+        </div>
       )}
 
       {lastNo && !offline && (
-        <button className="link-btn" style={{ alignSelf: 'center' }} onClick={() => { setBack(lastNo.id); setLastNo(null); }}>Annuler le non à « {lastNo.title.length > 26 ? lastNo.title.slice(0, 25) + '…' : lastNo.title} »</button>
+        <button className="link-btn" style={{ alignSelf: 'center' }} onClick={() => { setBack(lastNo.id); setLastNo(null); }}>Annuler le non à « {short(lastNo.title)} »</button>
       )}
       {voteErr && <p className="err" role="alert" style={{ textAlign: 'center' }}>Ton vote n’est pas parti. La carte est revenue, réessaie.</p>}
 
-      {myYes.length > 0 && (
-        <>
-          <div className="sec-head"><h2>Tes coups de cœur</h2><span className="mono">{myYes.length}</span></div>
+      {(current || myYes.length > 0 || matched.length > 0) && (
+        <section className="whole" aria-label="Vos idées">
+          <button onClick={() => setSheet('yes')}><Icon name="heart" /><span>Tes oui</span><em>{myYes.length}</em><Icon name="next" size={16} /></button>
+          {current && <button onClick={() => setSheet('new')}><Icon name="plus" /><span>Trouver d’autres idées</span><Icon name="next" size={16} /></button>}
+        </section>
+      )}
+
+      {sheet === 'idea' && current && (
+        <Sheet title={current.title} kicker={[current.city, current.tag && current.tag[0] + current.tag.slice(1).toLocaleLowerCase('fr')].filter(Boolean).join(' · ')} onClose={() => setSheet(null)}>
+          {partnerVote(current.id) === 'yes' && <p className="their-yes"><Icon name="heart" size={18} />{partnerName} a déjà dit oui</p>}
+          {current.why && <section className="block"><h3>Pourquoi y aller</h3>{paragraphs(current.why).map((p, k) => <p key={k}>{p}</p>)}</section>}
+          {(current.duration || current.price) && <section className="block"><h3>Durée et prix</h3><p>{[current.duration, current.price].filter(Boolean).join(' · ')}</p></section>}
+          <section className="block"><h3>Quand</h3><p>{current.day ? `Prévu ${dayLabel(current.day)}` : 'Le jour reste à choisir'}</p></section>
+          {current.station && <section className="block"><h3>Départ conseillé</h3><p>{current.station}</p></section>}
+        </Sheet>
+      )}
+
+      {sheet === 'yes' && (
+        <Sheet title="Tes oui" kicker={matched.length ? `${matched.length} idée${matched.length > 1 ? 's' : ''} déjà dans le programme` : undefined} onClose={() => setSheet(null)}>
+          {myYes.length === 0 && <p className="sub" style={{ margin: 0 }}>Rien en attente. Tes prochains oui arrivent ici.</p>}
           {myYes.map((i) => {
             const pv = partnerVote(i.id);
             return (
-              <div key={i.id} className="liked">
-                <span style={{ flex: 1, minWidth: 0 }}>
+              <div key={i.id} className="yes-row">
+                <span>
                   <b>{i.title}</b>
-                  <span className="m"><span style={{ color: pv === 'no' ? 'var(--alert)' : pv === 'yes' ? 'var(--ok-text)' : 'var(--partner-text)', fontWeight: 600 }}>
-                    {pv === 'no' ? `${partnerName} a dit non` : pv === 'yes' ? `${partnerName} a dit oui` : `En attente de ${partnerName}`}</span> · {i.city ? i.city + ' · ' : ''}{dayLabel(i.day)}</span>
+                  <small>{i.city ? i.city + ' · ' : ''}{dayLabel(i.day)}</small>
+                  <small className={'state ' + (pv ?? '')}>{pv === 'no' ? `${partnerName} a dit non` : pv === 'yes' ? `${partnerName} a dit oui` : `En attente de ${partnerName}`}</small>
                 </span>
-                <button className="btn sm" style={{ width: 'auto', padding: '0 14px', flex: 'none' }} disabled={offline || adding === i.id} onClick={() => addNow(i)}>
-                  {adding === i.id ? '…' : <><Icon name="plus" size={16} /> Ajouter</>}
-                </button>
+                <button className="btn ghost sm" aria-label={`Ajouter ${i.title} au programme`} disabled={offline || adding === i.id} onClick={() => addNow(i)}>{adding === i.id ? '…' : 'Ajouter'}</button>
               </div>
             );
           })}
-        </>
+        </Sheet>
       )}
 
-      <div className="sec-head"><h2>Nouvelles idées</h2><button onClick={() => setShowFilters((x) => !x)}>{showFilters ? 'Masquer' : 'Filtres'}</button></div>
-      {(showFilters || !ideas.length) && (
-        <section className="card" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12, padding: 16 }} aria-label="Filtres des idées">
-          <p className="mono" style={{ margin: 0 }}>Quel type ? (rien = un mélange)</p>
-          <div className="chips">
-            {CATS.map((c) => (
-              <button key={c} className="chip" aria-pressed={cats.includes(c)} style={{ minHeight: 38, fontSize: 14, padding: '0 12px' }}
-                onClick={() => setCats((x) => (x.includes(c) ? x.filter((y) => y !== c) : [...x, c]))}>{c}</button>
-            ))}
-          </div>
+      {sheet === 'new' && (
+        <Sheet title="Trouver des idées" onClose={() => setSheet(null)}>
+          <section className="block"><h3>De quoi avez-vous envie ?</h3>
+            <div className="chips">
+              {CATS.map((c) => (
+                <button key={c} className="chip" aria-pressed={cats.includes(c)} onClick={() => setCats((x) => (x.includes(c) ? x.filter((y) => y !== c) : [...x, c]))}>{c}</button>
+              ))}
+            </div>
+            <p>Sans choix, c’est un mélange.</p>
+          </section>
           <div className="row">
             <div className="field" style={{ flex: 1, minWidth: 0 }}><label htmlFor="icity">Ville ou quartier</label>
               <input id="icity" className="input" list="icities" placeholder="Partout" value={city} onChange={(e) => setCity(e.target.value)} />
@@ -162,13 +180,11 @@ export default function MatchTab({ d }: { d: TripData }) {
                 {days.map((x, i) => <option key={x} value={x}>J{i + 1} · {new Date(x + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}</option>)}
               </select></div>
           </div>
-        </section>
+          {gen && !searching && <p className="err" role="alert" style={{ margin: 0 }}>{gen}</p>}
+          <button className="btn" onClick={generate} disabled={offline || searching}>{searching ? gen : 'Proposer 8 idées'}</button>
+          <p className="details-k" style={{ textAlign: 'center' }}>Une seule recherche par appui, moins d’1 centime.</p>
+        </Sheet>
       )}
-      <button className="btn" onClick={generate} disabled={offline || !!gen && gen.startsWith('Recherche')}>{gen?.startsWith('Recherche') ? gen : 'Proposer 8 idées' + (cats.length || city || ideaDay ? ' avec ces filtres' : '')}</button>
-      <p className="mono" style={{ margin: 0, textAlign: 'center', textTransform: 'none' }}>1 appui = 1 seule recherche (8 idées) · moins d’1 centime</p>
-      {gen && !gen.startsWith('Recherche') && <p className="err" role="alert">{gen}</p>}
-
-      {matched.length > 0 && <p className="mono" style={{ textAlign: 'center', margin: '8px 0 0' }}>{matched.length} idée{matched.length > 1 ? 's' : ''} déjà dans le programme</p>}
 
       {match && (
         <div role="dialog" aria-label="C'est un match" className="match-full">

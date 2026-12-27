@@ -10,7 +10,7 @@ const at = (a: Activity) => (a.time ? a.time.slice(0, 5) + ' · ' : '');
 const point = (a: Activity | null | undefined): Point | null => (a && a.lat != null && a.lon != null ? { lat: a.lat, lon: a.lon } : null);
 
 /** Heure du téléphone, rafraîchie toutes les 30 s et au retour dans l'app. */
-function useNow(): Date {
+export function useNow(): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const tick = () => setNow(new Date());

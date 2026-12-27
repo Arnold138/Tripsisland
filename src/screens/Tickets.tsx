@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { Activity, Ticket } from '../lib/supabase';
 import { useOffline } from '../lib/offline';
 import { addTicket, isPdf, removeTicket, ticketFile, ticketUrl } from '../lib/tickets';
@@ -54,7 +55,8 @@ export function TicketButton({ a, tickets }: { a: Activity; tickets: Ticket[] })
           <Icon name="ticket" size={18} /> {tickets.length > 1 ? `Voir les ${tickets.length} billets` : 'Voir le billet'}
         </button>
       </div>
-      {open && <TicketViewer title={a.title} tickets={tickets} onClose={() => setOpen(false)} />}
+      {/* hors de la fiche : plein écran même quand elle défile */}
+      {open && createPortal(<TicketViewer title={a.title} tickets={tickets} onClose={() => setOpen(false)} />, document.body)}
     </>
   );
 }
