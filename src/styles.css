@@ -507,7 +507,7 @@ button { cursor: pointer; }
 :root[data-theme='dark'] .maplibregl-ctrl-attrib-button { filter: invert(1); }
 .home { position: relative; }
 .home > header { position: relative; }
-.cord { position: absolute; z-index: 4; top: 0; right: 47px; width: 44px; height: calc(env(safe-area-inset-top) + 152px); padding: 0; border: 0; background: none; pointer-events: none; }
+.cord { position: absolute; z-index: 4; top: 0; right: 76px; width: 44px; height: calc(env(safe-area-inset-top) + 136px); padding: 0; border: 0; background: none; pointer-events: none; }
 .cord span { position: absolute; left: 21px; top: 0; width: 2px; height: calc(100% - 34px + var(--pull)); background: var(--ink); }
 .cord i { position: absolute; left: 0; bottom: 0; width: 44px; height: 44px; display: grid; place-items: center; transform: translateY(var(--pull)); pointer-events: auto; touch-action: none; cursor: grab; }
 .cord i::after { content: ''; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); }
@@ -644,3 +644,23 @@ select.input { font-family: inherit; color: inherit; }
 .yes-row .state.no { color: var(--alert); }
 .yes-row .state.yes { color: var(--ok-text); }
 .yes-row .btn { flex: none; width: auto; padding: 0 16px; }
+
+/* v0.24 : accueil plus simple */
+.home-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.home-top .h1 { margin: 0; font-size: 34px; }
+.home .globe { flex: none; }
+.next-trip { width: 100%; border: 0; border-radius: 28px; padding: 20px; margin-top: 8px; gap: 12px; text-align: left; }
+.next-trip span { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.next-trip b { font-size: min(36px, 9.2vw); line-height: 1; letter-spacing: -.04em; }
+.next-trip small { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.next-trip small:last-child { color: #B9B8B2; font-weight: 500; }
+.next-trip svg { flex: none; }
+.next-trip:disabled, .whole button:disabled { opacity: .5; }
+.whole .dot { flex: none; }
+.whole.in-sheet { margin: 0; }
+.whole.in-sheet button { background: var(--bg); }
+.home-foot { display: flex; align-items: center; gap: 12px; padding-top: 24px; margin-top: auto; }
+.home-foot > div { display: flex; }
+.home-foot .partner { margin-left: -10px; background: var(--partner); color: #fff; box-shadow: 0 0 0 2px var(--bg); }
+.home-foot p { margin: 0; font-size: 14px; color: var(--muted2); }
+.home-foot small { display: block; font-size: 12px; color: var(--muted); }

@@ -2,6 +2,14 @@
 
 Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux téléphones.
 
+## Nouveautés de la version 0.24 — L'accueil plus simple
+- **En haut** : le titre, le cordon et Paramètres, rien d'autre.
+- **Le prochain voyage en grand**, juste sous le globe, avec le nombre de jours avant le départ. Les autres voyages sont sur une ligne.
+- **Rechercher un lieu**, **Ajouter un voyage** (à venir ou déjà fait) et **Nos goûts** : une seule liste, toujours au même endroit.
+- Pays, jours et photos : une ligne en bas, avec vos deux initiales et la version.
+- Les boutons qui répétaient le nom des voyages sous le globe sont retirés : toucher un voyage sur le globe l'ouvre, comme avant.
+- Un voyage dont la date de fin est passée se range seul dans Souvenirs. Rien ne change dans la base, aucun appel payant ajouté.
+
 ## Nouveautés de la version 0.23 — Jours et Match plus simples
 - **Jours** : une seule étape en grand (l'heure, le lieu, une phrase, « Y aller » et « Fait »), les autres sur une ligne. Aujourd'hui, elle suit l'heure.
 - **Un seul signal par étape** : à réserver, puis forte affluence, puis billet, puis réservé.
