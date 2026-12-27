@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useOffline } from '../lib/offline';
 import { disablePush, enablePush, pushKey, pushState, readPrefs, savePrefs, testPush, type PushPrefs, type PushState } from '../lib/push';
+import { setDark, useDark } from '../lib/theme';
 import Icon from './Icon';
 
 function Switch({ label, hint, on, disabled, onChange }: { label: string; hint: string; on: boolean; disabled: boolean; onChange: (v: boolean) => void }) {
@@ -14,6 +15,7 @@ function Switch({ label, hint, on, disabled, onChange }: { label: string; hint: 
 /** Paramètres : notifications de ce téléphone, et ce que chacun veut recevoir. */
 export default function Settings({ userId, partnerName, onClose }: { userId: string; partnerName: string; onClose: () => void }) {
   const offline = useOffline();
+  const dark = useDark();
   const [state, setState] = useState<PushState | null>(null);
   const [prefs, setPrefs] = useState<PushPrefs | null>(null);
   const [ready, setReady] = useState(false);
@@ -54,6 +56,10 @@ export default function Settings({ userId, partnerName, onClose }: { userId: str
         <h1 className="h1" style={{ margin: 0, fontSize: 30 }}>Paramètres</h1>
       </header>
 
+      <p className="mono" style={{ margin: '12px 0 0' }}>Affichage</p>
+      <div className="switches">
+        <Switch label="Mode sombre" hint="Ou tire le cordon sur l’accueil" on={dark} disabled={false} onChange={(v) => setDark(v)} />
+      </div>
       <p className="mono" style={{ margin: '12px 0 0' }}>Notifications</p>
       {(state === 'on' || state === 'off') && (
         <div className="switches">
@@ -80,8 +86,11 @@ export default function Settings({ userId, partnerName, onClose }: { userId: str
             <Switch label="Ce qui manque" hint="Logements, réservations, jours vides" on={prefs.reminders} disabled={busy || offline} onChange={choose('reminders')} />
             <Switch label="Messages" hint={`Quand ${partnerName} t’écrit`} on={prefs.messages} disabled={busy || offline} onChange={choose('messages')} />
             <Switch label="Matchs" hint="Quand vous dites oui tous les deux" on={prefs.matches} disabled={busy || offline} onChange={choose('matches')} />
+            <Switch label="Tampons" hint={`Quand ${partnerName} coche une activité`} on={prefs.stamps} disabled={busy || offline} onChange={choose('stamps')} />
+            <Switch label="Dépenses" hint={`Quand ${partnerName} en note une`} on={prefs.expenses} disabled={busy || offline} onChange={choose('expenses')} />
+            <Switch label="Le voyage" hint="Compte à rebours et arrivée dans une ville" on={prefs.journey} disabled={busy || offline} onChange={choose('journey')} />
           </div>
-          <p className="sub" style={{ margin: 0, fontSize: 13 }}>Les rappels arrivent vers 18 h, une fois par semaine au plus, puis plus souvent à l’approche du départ. S’il ne manque rien, tu ne reçois rien.</p>
+          <p className="sub" style={{ margin: 0, fontSize: 13 }}>Les rappels arrivent vers 18 h, une fois par semaine au plus, puis plus souvent à l’approche du départ. S’il ne manque rien, tu ne reçois rien. Tampons et dépenses : une notification toutes les quatre heures au plus.</p>
           <button className="btn" disabled={busy || offline} onClick={test}>M’envoyer un essai</button>
         </>
       )}

@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 export type CrowdInfo = { level: number; label: string; hours: number[]; best: string; avoid: string; note: string; when?: string };
 
 const COLORS = ['#1FAF5B', '#7DBB3C', '#E9A23B', '#F06A2A', '#C8331B'];
-const TEXT = ['#11663A', '#3F6B12', '#8A5A06', '#A3300F', '#A3300F'];
+const TEXT = ['var(--ok-text)', 'var(--crowd2)', 'var(--crowd3)', 'var(--alert)', 'var(--alert)'];
 
 /** Demande une estimation d'affluence (1 petit appel IA). Avec activityId, elle est gardée sur l'activité. */
 export async function fetchCrowd(p: { name: string; address?: string | null; date?: string | null; activityId?: string }): Promise<{ crowd?: CrowdInfo; error?: string }> {
@@ -24,7 +24,7 @@ export function CrowdBadge({ crowd, onClick, busy }: { crowd?: CrowdInfo | null;
   const c = COLORS[crowd.level - 1];
   return (
     <button type="button" className="crowd-badge" onClick={onClick} aria-label={`Affluence : ${crowd.label}. Voir les meilleures heures`} style={{ color: TEXT[crowd.level - 1] }}>
-      <span className="crowd-bars" aria-hidden="true">{[1, 2, 3, 4, 5].map((i) => <i key={i} style={{ height: 3 + i * 2, background: i <= crowd.level ? c : '#DAD8D1' }} />)}</span>
+      <span className="crowd-bars" aria-hidden="true">{[1, 2, 3, 4, 5].map((i) => <i key={i} style={{ height: 3 + i * 2, background: i <= crowd.level ? c : 'var(--chip)' }} />)}</span>
       {crowd.label}
     </button>
   );
@@ -45,7 +45,7 @@ export function CrowdSheet({ title, crowd, onClose, onRefresh, busy }: { title: 
         <div className="crowd-chart" role="img" aria-label={`Fréquentation par heure. Le plus calme vers ${best + 6} h.`}>
           {crowd.hours.map((v, i) => (
             <div key={i} className="crowd-col">
-              <span style={{ height: `${Math.max(3, (v / max) * 100)}%`, background: v === 0 ? '#ECEAE4' : i === best ? '#1FAF5B' : c, opacity: v === 0 ? 1 : 0.35 + 0.65 * (v / max) }} />
+              <span style={{ height: `${Math.max(3, (v / max) * 100)}%`, background: v === 0 ? 'var(--line)' : i === best ? '#1FAF5B' : c, opacity: v === 0 ? 1 : 0.35 + 0.65 * (v / max) }} />
               <small>{(i + 6) % 3 === 0 ? `${i + 6}h` : ''}</small>
             </div>
           ))}

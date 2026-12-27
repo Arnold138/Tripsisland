@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { balance, byDay, parseYen, totals, yen, type Expense } from '../lib/expenses';
 import { localDay } from '../lib/logic';
 import { useOffline } from '../lib/offline';
 import Icon from './Icon';
+import Receipt from './Receipt';
 import { longDay, type TripData } from './Trip';
 
 type Draft = { e: Expense | null; kind: Expense['kind'] };
@@ -14,8 +15,11 @@ export default function Expenses({ d, past }: { d: TripData; past: boolean }) {
   const me = ctx.me.id;
   const list = d.expenses;
   const offline = useOffline();
-  const [open, setOpen] = useState(false);
+  const asked = d.asked.current?.name === 'expenses' ? d.asked.current : null; // notification touchée
+  const [open, setOpen] = useState(!!asked);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [ticket, setTicket] = useState<string | null>(asked?.day ?? null);
+  useEffect(() => { if (d.asked.current?.name === 'expenses') d.asked.current = undefined; }, [d.asked]);
 
   if (past && !list?.length) return null;
 
@@ -57,7 +61,7 @@ export default function Expenses({ d, past }: { d: TripData; past: boolean }) {
               {list.length === 0 && <div className="empty"><p>Ajoutez une dépense : l’app calcule qui doit combien à l’autre.</p></div>}
               {byDay(list).map((g) => (
                 <section key={g.day}>
-                  <div className="sec-head"><h2 className="exp-day">{longDay(g.day)}</h2>{g.total > 0 && <span className="mono">{yen(g.total)}</span>}</div>
+                  <div className="sec-head"><h2 className="exp-day">{longDay(g.day)}</h2>{g.total > 0 && <button className="exp-ticket" onClick={() => setTicket(g.day)} aria-label={`Ticket du ${longDay(g.day)}, ${yen(g.total)}`}><span className="mono">{yen(g.total)}</span><u>Ticket</u></button>}</div>
                   <ul className="exp-list">
                     {g.items.map((x) => (
                       <li key={x.id}><button disabled={offline} onClick={() => setDraft({ e: x, kind: x.kind })}>
@@ -73,6 +77,7 @@ export default function Expenses({ d, past }: { d: TripData; past: boolean }) {
           )}
         </div>
       )}
+      {ticket && list?.some((x) => x.day === ticket && x.kind === 'expense') && <Receipt d={d} day={ticket} items={list.filter((x) => x.day === ticket)} onClose={() => setTicket(null)} />}
       {draft && <ExpenseSheet d={d} draft={draft} bal={bal} onClose={() => setDraft(null)} onSaved={() => { setDraft(null); d.reload(); }} />}
     </>
   );

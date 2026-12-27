@@ -1,12 +1,13 @@
 // Notifications push. Deux appels :
 //  - GET : la clé publique d'envoi, à donner au téléphone pour s'abonner (créée au premier appel) ;
-//  - POST { event } : appel de la base (migration v0.15) après un message, un match, ou pour un rappel.
+//  - POST { event } : appel de la base (migration v0.15) après un message, un match, un tampon, une dépense, ou à heure fixe.
 // Déployée sans contrôle JWT : l'identifiant d'un événement est imprévisible, ne sert qu'une fois,
 // et la réponse ne révèle rien. Le destinataire et le texte viennent toujours de la base.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { newVapidKeys, sendPush, type VapidKeys } from './webpush.ts';
 import { everyDays, findMissing, type Act, type Plan } from './missing.ts';
-import { matchNotice, messageNotice, reminderNotice, testNotice, type Notice } from './text.ts';
+import { arrival } from './journey.ts';
+import { arrivalNotice, countdownNotice, expenseNotice, matchNotice, messageNotice, reminderNotice, stampNotice, testNotice, type Notice } from './text.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -46,6 +47,7 @@ async function reminder(tripId: string, day: string, spaced: boolean): Promise<N
   if (!t.data?.start_date || !t.data.end_date) return null;
   const missing = findMissing(t.data, a.data as Act[], p.data as Plan[], day);
   if (spaced && !missing.some((m) => m.kind === 'opening')) {
+    if (arrival(p.data as Plan[], a.data as Act[], [], day)) return null; // une notification d'arrivée suit une heure plus tard
     const since = new Date(Date.now() - everyDays(t.data.start_date, day) * 864e5 + 36e5).toISOString();
     const { data, error } = await db.from('push_events').select('id').eq('trip_id', tripId).eq('kind', 'reminder').eq('delivered', true).gt('created_at', since).limit(1);
     if (error) throw new Error(error.message);
@@ -54,7 +56,11 @@ async function reminder(tripId: string, day: string, spaced: boolean): Promise<N
   return reminderNotice(t.data, missing);
 }
 
-async function notice(e: Event): Promise<Notice | null> {
+const nameOf = async (user: string | null): Promise<string | null> =>
+  user ? (await db.from('profiles').select('name').eq('id', user).maybeSingle()).data?.name ?? null : null;
+
+/** Texte de la notification ; `to` est une personne à prévenir (le texte d'une dépense dépend de qui la lit). */
+async function notice(e: Event, to: string): Promise<Notice | null> {
   const day = e.for_day ?? new Date().toISOString().slice(0, 10);
   if (e.kind === 'reminder') return reminder(e.trip_id!, day, true);
   if (e.kind === 'test') {
@@ -69,6 +75,28 @@ async function notice(e: Event): Promise<Notice | null> {
     if (!m) return null; // message supprimé entre-temps
     const { data: p } = await db.from('profiles').select('name').eq('id', m.user_id).maybeSingle();
     return messageNotice(p?.name ?? null, m.body, e.trip_id!);
+  }
+  if (e.kind === 'stamp') {
+    const { data: a } = await db.from('activities').select('title, done').eq('id', e.ref_id!).maybeSingle();
+    return a?.done ? stampNotice(await nameOf(e.actor), a, e.trip_id!) : null; // décochée entre-temps
+  }
+  if (e.kind === 'expense') {
+    const { data: x } = await db.from('expenses').select('kind, title, amount, paid_by, for_user, day').eq('id', e.ref_id!).maybeSingle();
+    return x ? expenseNotice(await nameOf(e.actor), x, to, e.trip_id!) : null;
+  }
+  if (e.kind === 'countdown') {
+    const { data: t } = await db.from('trips').select('id, title, start_date').eq('id', e.trip_id!).maybeSingle();
+    return t?.start_date ? countdownNotice(t, day) : null;
+  }
+  if (e.kind === 'arrival') {
+    const [p, a, i] = await Promise.all([
+      db.from('day_plans').select('day, city').eq('trip_id', e.trip_id!),
+      db.from('activities').select('*').eq('trip_id', e.trip_id!),
+      db.from('ideas').select('city').eq('trip_id', e.trip_id!).eq('matched', false)
+    ]);
+    if (p.error || a.error || i.error) throw new Error((p.error ?? a.error ?? i.error)!.message);
+    const here = arrival(p.data as Plan[], a.data as Act[], i.data, day);
+    return here && arrivalNotice(here, e.trip_id!);
   }
   const { data: i } = await db.from('ideas').select('title, day').eq('id', e.ref_id!).maybeSingle();
   return i ? matchNotice(i, e.trip_id!) : null;
@@ -92,8 +120,9 @@ Deno.serve(async (req) => {
       .eq('id', id).is('sent_at', null).select('id, kind, trip_id, ref_id, actor, for_day').maybeSingle();
     if (error) throw new Error(error.message);
     if (!e) return reply({ ok: true });
-    const [n, users] = await Promise.all([notice(e), recipients(e)]);
-    if (!n || !users.length) return reply({ ok: true });
+    const users = await recipients(e);
+    const n = users.length ? await notice(e, users[0]) : null; // une île = deux membres : tous les autres types ont le même texte pour chacun
+    if (!n) return reply({ ok: true });
     const { data: subs, error: sErr } = await db.from('push_subscriptions').select('id, endpoint, p256dh, auth').in('user_id', users);
     if (sErr) throw new Error(sErr.message);
     const keys = await vapidKeys();

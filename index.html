@@ -11,6 +11,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+/* Avant le premier affichage, pour ne pas éblouir : même clé que src/lib/theme.ts */
+try { if (localStorage.getItem('tripisland-theme') === 'dark') { document.documentElement.dataset.theme = 'dark'; document.querySelector('meta[name=theme-color]').content = '#0E0E0E'; } } catch (e) { /* stockage indisponible */ }
+</script>
 <title>TripIsland</title>
 </head>
 <body>

@@ -5,8 +5,13 @@ import Photos from '../Photos';
 import Expenses from '../Expenses';
 import StoryButton from '../StoryButton';
 import NowHero from '../NowHero';
+import Board from '../Board';
+import { boardDate } from '../../lib/board';
 import { ActivityCard, LegRow } from './DaysTab';
 import { BookingBar } from '../Bookings';
+import { Stamp } from '../Stamps';
+import PosterButton from '../Poster';
+import LineButton from '../Line';
 import { longDay, type TripData } from '../Trip';
 
 export default function NowTab({ d }: { d: TripData }) {
@@ -24,15 +29,24 @@ export default function NowTab({ d }: { d: TripData }) {
   const focusDay = during ? today : days[0];
   const dayActs = focusDay ? byTime(acts.filter((a) => a.day === focusDay)) : [];
   const others = d.messages.filter((m) => m.user_id !== ctx.me.id);
+  const firstCity = days.map((x) => d.plans[x]?.city).find(Boolean);
   const lastMsg = others[others.length - 1];
 
   return (
     <section className="tab-body" aria-label={past ? 'Souvenirs' : 'Maintenant'}>
-      {!past && !during && until != null && (
+      {!past && !during && until != null && until > 0 && (
+        <Board days={until} rows={[
+          ['Vers', trip.title],
+          ...(firstCity && firstCity.toLowerCase() !== trip.title.toLowerCase() ? [['Première étape', firstCity] as [string, string]] : []),
+          ['Date', boardDate(trip.start_date!)],
+          ...(days.length ? [['Programme rempli', `${filled}/${days.length} jours`] as [string, string]] : [])
+        ]} />
+      )}
+      {!past && !during && until != null && until <= 0 && (
         <div className="hero">
           <p className="mono" style={{ color: '#B9B8B2', margin: 0 }}>Départ {longDay(trip.start_date!)}</p>
-          <p className="big">{until > 0 ? <>J-{until}</> : 'C’est parti'}</p>
-          <p style={{ margin: 0, color: '#D6D4CD' }}>{until > 1 ? `Encore ${until} jours avant le ${trip.title}.` : 'Bon voyage à vous deux.'}</p>
+          <p className="big">C’est parti</p>
+          <p style={{ margin: 0, color: '#D6D4CD' }}>Bon voyage à vous deux.</p>
           <div className="meter" aria-label={`Programme rempli : ${filled} jours sur ${days.length}`}>
             <span style={{ width: `${days.length ? (filled / days.length) * 100 : 0}%` }} />
           </div>
@@ -70,6 +84,8 @@ export default function NowTab({ d }: { d: TripData }) {
         </div>
       )}
 
+      <LineButton d={d} past={past} />
+
       <Expenses d={d} past={past} />
 
       {!past && focusDay && (
@@ -83,6 +99,13 @@ export default function NowTab({ d }: { d: TripData }) {
       )}
 
       {(past || during) && <StoryButton d={d} />}
+
+      <PosterButton d={d} />
+
+      <button className="stamp-bar" onClick={d.openStamps}>
+        <span className="stamp-pile" aria-hidden="true">{done.length ? done.slice(0, 3).map((a) => <Stamp key={a.id} a={a} />) : [0, 1].map((i) => <i key={i} className="stamp-ghost" />)}</span>
+        <span><b>Notre carnet</b><small>{done.length ? `${done.length} tampon${done.length > 1 ? 's' : ''}` : 'Un tampon par activité faite'}</small></span>
+      </button>
 
       <div className="sec-head"><h2>Ce qu’on a fait</h2><span className="mono">{done.length}</span></div>
       {done.length === 0 ? (

@@ -4,6 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { fetchPhotos, type AlbumPhoto } from '../lib/album';
 import { fmtKm, km } from '../lib/logic';
 import { cosyStyle } from '../lib/mapstyle';
+import { isDark } from '../lib/theme';
 import { buildStory, groupPhotos, type Pt } from '../lib/story';
 import { localTime, zoneOf } from '../lib/zone';
 import { arc, HOME } from './Globe';
@@ -89,7 +90,7 @@ export default function Story({ d, onClose }: { d: TripData; onClose: () => void
         box.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
         m.addSource('trail', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         const layout = { 'line-cap': 'round', 'line-join': 'round' } as const;
-        m.addLayer({ id: 'trail-past', type: 'line', source: 'trail', filter: ['!', ['get', 'now']], layout, paint: { 'line-color': '#0E0E0E', 'line-opacity': 0.45, 'line-width': 2, 'line-dasharray': [0.1, 2.2] } });
+        m.addLayer({ id: 'trail-past', type: 'line', source: 'trail', filter: ['!', ['get', 'now']], layout, paint: { 'line-color': isDark() ? '#F4F3EF' : '#0E0E0E', 'line-opacity': 0.45, 'line-width': 2, 'line-dasharray': [0.1, 2.2] } });
         m.addLayer({ id: 'trail-halo', type: 'line', source: 'trail', filter: ['get', 'now'], layout, paint: { 'line-color': '#fff', 'line-width': 7 } });
         m.addLayer({ id: 'trail-now', type: 'line', source: 'trail', filter: ['get', 'now'], layout, paint: { 'line-color': '#FF4A1C', 'line-width': 3.5 } });
         setReady(true);

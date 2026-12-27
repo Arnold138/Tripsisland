@@ -2,6 +2,8 @@ import { useRef, useState } from 'react';
 import { supabase, type Idea } from '../../lib/supabase';
 import { useOffline } from '../../lib/offline';
 import Icon from '../Icon';
+import SwipeCard from '../SwipeCard';
+import type { Vote } from '../../lib/swipe';
 import type { TripData } from '../Trip';
 
 const CATS = ['Restaurant', 'Street food', 'Randonnée', 'Balade', 'Sortie', 'Bar', 'Shopping', 'Culture', 'Onsen', 'Nature', 'Atelier'];
@@ -19,19 +21,35 @@ export default function MatchTab({ d }: { d: TripData }) {
   const [adding, setAdding] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const busyGen = useRef(false);
+  const [fly, setFly] = useState<{ id: string; v: Vote } | null>(null); // carte en train de s'envoler
+  const [sent, setSent] = useState<string[]>([]); // votes partis d'ici, avant que la base ne réponde
+  const [back, setBack] = useState<string | null>(null); // idée reprise avec « Annuler », à revoter
+  const [lastNo, setLastNo] = useState<Idea | null>(null);
+  const [voteErr, setVoteErr] = useState(false);
 
   const voted = new Set(swipes.filter((s) => s.user_id === me.id).map((s) => s.idea_id));
-  const queue = ideas.filter((i) => !i.matched && !voted.has(i.id));
+  const waiting = ideas.filter((i) => !i.matched && (i.id === back || (!voted.has(i.id) && !sent.includes(i.id))));
+  const queue = back ? [...waiting].sort((a, b) => Number(b.id === back) - Number(a.id === back)) : waiting;
   const current = queue[0];
   const partnerVote = (id: string) => swipes.find((s) => s.idea_id === id && s.user_id === partner?.id)?.vote;
   const myYes = ideas.filter((i) => !i.matched && swipes.some((s) => s.idea_id === i.id && s.user_id === me.id && s.vote === 'yes'));
   const matched = ideas.filter((i) => i.matched);
 
-  const vote = async (v: 'yes' | 'no') => {
-    if (!current) return;
-    const willMatch = v === 'yes' && partnerVote(current.id) === 'yes';
-    await supabase.from('swipes').upsert({ idea_id: current.id, user_id: me.id, vote: v });
-    if (willMatch) setMatch(current);
+  // La carte est déjà sortie : la suivante est prête, l'enregistrement se fait derrière.
+  const vote = async (i: Idea, v: Vote) => {
+    const willMatch = v === 'yes' && partnerVote(i.id) === 'yes';
+    setFly(null); setVoteErr(false);
+    setSent((l) => [...l, i.id]);
+    setBack((b) => (b === i.id ? null : b));
+    setLastNo(v === 'no' ? i : null);
+    const { error } = await supabase.from('swipes').upsert({ idea_id: i.id, user_id: me.id, vote: v });
+    if (error) { // rien d'enregistré : la carte revient
+      setSent((l) => l.filter((x) => x !== i.id));
+      setLastNo((l) => (l?.id === i.id ? null : l));
+      setVoteErr(true);
+      return;
+    }
+    if (willMatch) setMatch(i);
     d.reload();
   };
   // Ajout direct au programme, sans attendre le oui de l'autre.
@@ -65,11 +83,14 @@ export default function MatchTab({ d }: { d: TripData }) {
     <section className="tab-body" aria-label="Match des idées">
       {current ? (
         <>
+          <div className="swipe-room"><div className="swipe-stack">
+          {queue.slice(0, 2).map((current, n) => (
+          <SwipeCard key={current.id} front={n === 0} disabled={offline} fly={n === 0 && fly?.id === current.id ? fly.v : null} onFly={(v) => setFly({ id: current.id, v })} onVote={(v) => vote(current, v)}>
           <article className="idea">
             <div className="top">
               <span className="where-pill"><Icon name="pin" size={16} />{current.city ?? 'Lieu à préciser'}</span>
               <p>{current.title}</p>
-              <span className="mono" style={{ color: 'var(--ink)' }}>{current.tag ?? 'IDÉE'}</span>
+              <span className="mono" style={{ color: 'var(--black)' }}>{current.tag ?? 'IDÉE'}</span>
             </div>
             <div className="body">
               <span className="facts">
@@ -79,18 +100,26 @@ export default function MatchTab({ d }: { d: TripData }) {
               </span>
               {current.station && <span className="where"><Icon name="metro" size={16} />Départ conseillé : <b>{current.station}</b></span>}
               {current.why && <p className="sub" style={{ margin: 0 }}>{current.why}</p>}
-              {partnerVote(current.id) === 'yes' && <p style={{ margin: 0, color: 'var(--partner)', fontWeight: 600, fontSize: 14 }}>{partnerName} a déjà dit oui</p>}
+              {partnerVote(current.id) === 'yes' && <p style={{ margin: 0, color: 'var(--partner-text)', fontWeight: 600, fontSize: 14 }}>{partnerName} a déjà dit oui</p>}
             </div>
           </article>
+          </SwipeCard>
+          ))}
+          </div></div>
           <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24 }}>
-            <button className="round" disabled={offline} onClick={() => vote('no')} aria-label="Pas pour nous"><span aria-hidden="true" style={{ fontSize: 22 }}>✕</span></button>
-            <button className="round yes" disabled={offline} onClick={() => vote('yes')} aria-label="On veut le faire"><Icon name="heart" size={30} stroke={2.4} /></button>
+            <button className="round" disabled={offline || fly?.id === current.id} onClick={() => setFly({ id: current.id, v: 'no' })} aria-label="Pas pour nous"><span aria-hidden="true" style={{ fontSize: 22 }}>✕</span></button>
+            <button className="round yes" disabled={offline || fly?.id === current.id} onClick={() => setFly({ id: current.id, v: 'yes' })} aria-label="On veut le faire"><Icon name="heart" size={30} stroke={2.4} /></button>
           </div>
           <p className="mono" style={{ textAlign: 'center', margin: 0 }}>{queue.length} idée{queue.length > 1 ? 's' : ''} à swiper</p>
         </>
       ) : (
         <div className="empty"><p>{ideas.length ? `Tu as tout swipé. Quand ${partnerName} dit oui aussi, l’idée arrive dans son jour — ou touche « Ajouter » ci-dessous.` : 'Pas encore d’idées : choisis un type et une ville, puis lance la recherche.'}</p></div>
       )}
+
+      {lastNo && !offline && (
+        <button className="link-btn" style={{ alignSelf: 'center' }} onClick={() => { setBack(lastNo.id); setLastNo(null); }}>Annuler le non à « {lastNo.title.length > 26 ? lastNo.title.slice(0, 25) + '…' : lastNo.title} »</button>
+      )}
+      {voteErr && <p className="err" role="alert" style={{ textAlign: 'center' }}>Ton vote n’est pas parti. La carte est revenue, réessaie.</p>}
 
       {myYes.length > 0 && (
         <>
@@ -101,7 +130,7 @@ export default function MatchTab({ d }: { d: TripData }) {
               <div key={i.id} className="liked">
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <b>{i.title}</b>
-                  <span className="m"><span style={{ color: pv === 'no' ? 'var(--alert)' : pv === 'yes' ? 'var(--ok-text)' : 'var(--partner)', fontWeight: 600 }}>
+                  <span className="m"><span style={{ color: pv === 'no' ? 'var(--alert)' : pv === 'yes' ? 'var(--ok-text)' : 'var(--partner-text)', fontWeight: 600 }}>
                     {pv === 'no' ? `${partnerName} a dit non` : pv === 'yes' ? `${partnerName} a dit oui` : `En attente de ${partnerName}`}</span> · {i.city ? i.city + ' · ' : ''}{dayLabel(i.day)}</span>
                 </span>
                 <button className="btn sm" style={{ width: 'auto', padding: '0 14px', flex: 'none' }} disabled={offline || adding === i.id} onClick={() => addNow(i)}>
@@ -146,7 +175,7 @@ export default function MatchTab({ d }: { d: TripData }) {
           <p className="mono" style={{ color: 'var(--accent)' }}>Vous avez dit oui tous les deux</p>
           <h2>C’est un match.</h2>
           <p style={{ color: '#D6D4CD', fontSize: 17 }}>{match.title} est ajouté {match.day ? 'au ' + dayLabel(match.day) : 'dans « À placer »'}.</p>
-          <button className="btn" style={{ marginTop: 'auto', background: '#fff', color: 'var(--ink)' }} onClick={() => { setMatch(null); d.go('days', match.day ?? null); }}>Voir dans le programme</button>
+          <button className="btn" style={{ marginTop: 'auto', background: '#fff', color: 'var(--black)' }} onClick={() => { setMatch(null); d.go('days', match.day ?? null); }}>Voir dans le programme</button>
           <button className="btn ghost" style={{ background: 'transparent', color: '#fff', borderColor: '#4A4945' }} onClick={() => setMatch(null)}>Continuer à swiper</button>
         </div>
       )}

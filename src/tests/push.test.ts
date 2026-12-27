@@ -45,6 +45,10 @@ describe('ouverture depuis une notification', () => {
   it('accepte un voyage, un onglet et un jour', () => {
     expect(parseOpen(id, 'days', '2027-02-27')).toEqual({ trip: id, tab: 'days', day: '2027-02-27' });
   });
+  it('accepte les écrans des nouveautés', () => {
+    expect(parseOpen(id, 'expenses', '2027-02-24')).toEqual({ trip: id, tab: 'expenses', day: '2027-02-24' });
+    expect(parseOpen(id, 'stamps', null)?.tab).toBe('stamps');
+  });
   it('écarte ce qui n’a pas la bonne forme', () => {
     expect(parseOpen('x', 'us', null)).toBeNull();
     expect(parseOpen(id, 'admin', 'demain')).toEqual({ trip: id, tab: undefined, day: undefined });

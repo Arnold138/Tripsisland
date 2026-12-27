@@ -2,13 +2,15 @@ import { FUNCTIONS_URL, supabase } from './supabase';
 
 /* ---------- Ouvrir le bon écran depuis une notification ---------- */
 
-export type OpenRequest = { trip: string; tab?: 'us' | 'days'; day?: string };
+const SCREENS = ['us', 'days', 'stamps', 'expenses', 'line'] as const;
+/** Un onglet, ou un écran précis : le carnet, les dépenses d'un jour, la ligne du voyage. */
+export type OpenRequest = { trip: string; tab?: (typeof SCREENS)[number]; day?: string };
 
 /** Lit une demande d'ouverture (lien ou message du service worker), en écartant tout ce qui n'a pas la forme attendue. */
 export function parseOpen(trip: unknown, tab: unknown, day: unknown): OpenRequest | null {
   if (typeof trip !== 'string' || !/^[0-9a-f-]{36}$/.test(trip)) return null;
   return {
-    trip, tab: tab === 'us' || tab === 'days' ? tab : undefined,
+    trip, tab: SCREENS.find((x) => x === tab),
     day: typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : undefined
   };
 }
@@ -106,12 +108,12 @@ export async function keepPush(userId: string): Promise<void> {
   try { await subscribe(await pushKey()); } catch { /* sans réseau : on réessaiera à la prochaine ouverture */ }
 }
 
-export type PushPrefs = { messages: boolean; matches: boolean; reminders: boolean };
+export type PushPrefs = { messages: boolean; matches: boolean; reminders: boolean; stamps: boolean; expenses: boolean; journey: boolean };
 /** Choix du compte ; sans ligne en base, tout est activé. */
 export async function readPrefs(userId: string): Promise<PushPrefs> {
-  const { data, error } = await supabase.from('push_prefs').select('messages,matches,reminders').eq('user_id', userId).maybeSingle();
+  const { data, error } = await supabase.from('push_prefs').select('messages,matches,reminders,stamps,expenses,journey').eq('user_id', userId).maybeSingle();
   if (error) throw new Error(error.message);
-  return (data as PushPrefs | null) ?? { messages: true, matches: true, reminders: true };
+  return (data as PushPrefs | null) ?? { messages: true, matches: true, reminders: true, stamps: true, expenses: true, journey: true };
 }
 export async function savePrefs(userId: string, p: PushPrefs): Promise<void> {
   const { error } = await supabase.from('push_prefs').upsert({ user_id: userId, ...p });

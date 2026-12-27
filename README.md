@@ -2,6 +2,45 @@
 
 Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux téléphones.
 
+## Nouveautés de la version 0.22 — Les nouveautés préviennent
+- **Tampon** : quand l'un coche une activité, l'autre reçoit une notification qui ouvre le carnet.
+- **Dépense** : quand l'un en note une, l'autre reçoit le montant ; toucher ouvre le ticket du jour. Rien pour ce qu'on paie pour soi seul.
+- **Arrivée dans une ville** (19 h, heure du pays) : « Vous voilà à Kyoto », avec ce qui n'est pas réservé, les jours encore libres et les idées en attente. Seulement pour un séjour d'au moins deux jours, donc rien pour une excursion.
+- **Compte à rebours** : à 30, 7 et 1 jours du départ (9 h). Toucher ouvre la ligne.
+- Pas de harcèlement : tampons et dépenses sont limités à une notification toutes les quatre heures, et le rappel de 18 h se tait les jours d'arrivée.
+- Chaque type se coupe dans Paramètres.
+- Base : `20261226_v0_22_notifications_nouveautes.sql` (ajouts seulement). Fonction : `push`, à déployer avant la migration.
+
+## Nouveautés de la version 0.21 — La ligne du voyage
+- **Vos villes en plan de métro**, dans Maintenant : un arrêt par étape, avec la date et le nombre de jours. Le train avance un peu chaque jour du voyage.
+- À l'ouverture, le train parcourt toute la ligne puis revient à sa place. Toucher un arrêt ouvre son premier jour.
+- Calculée depuis les villes de l'onglet Jours, même sans réseau. Aucun appel payant, rien ne change dans la base.
+
+## Nouveautés de la version 0.20 — Mode sombre, tire le cordon
+- **Un cordon pend sur l'accueil** : tire et lâche, la nuit s'étend depuis la boule et toute l'app devient sombre. Un appui marche aussi, comme l'interrupteur dans Paramètres.
+- Chaque téléphone garde son choix, même hors ligne. La carte et le globe ont leurs couleurs de nuit.
+- Les billets restent sur fond blanc, pour que les QR codes se scannent. Aucun appel payant, rien ne change dans la base.
+
+## Nouveautés de la version 0.19 — Ticket de caisse
+- **Dépenses, puis « Ticket »** à côté d'une journée : elle s'imprime ligne par ligne, avec le total, ce que chacun a payé et qui doit combien.
+- Le ticket ne parle que de cette journée ; le solde du voyage reste en haut de l'écran Dépenses.
+- Fonctionne sans réseau. Aucun appel payant, rien ne change dans la base.
+
+## Nouveautés de la version 0.18 — Affiche du voyage
+- **L'affiche du voyage** (Maintenant ou Souvenirs) : une image verticale avec votre vrai trajet, le nombre de jours, de villes et d'activités, prête pour une story. Quatre couleurs au choix.
+- **Partager** ouvre le menu de l'iPhone (Instagram, Messages, Photos…). L'affiche ne montre que des noms de villes : ni adresse, ni logement, ni prénom.
+- Dessinée sur le téléphone, même sans réseau. Aucun appel payant, rien ne change dans la base.
+
+## Nouveautés de la version 0.17 — Tableau des départs
+- **Le compte à rebours devient un panneau d'aéroport** : jours restants, destination, première étape, date et jours déjà remplis. Les volets tournent à l'ouverture de l'app ; toucher le panneau les relance.
+- Sans animation si l'iPhone est réglé sur « Réduire les animations ». Rien ne change dans la base.
+
+## Nouveautés de la version 0.16 — Vrai swipe et carnet de tampons
+- **Match se swipe au doigt** : la carte suit le geste, penche, affiche OUI ou NON, puis s'envole. Un petit lancer suffit ; la relâcher au milieu ne vote pas. Les deux boutons restent.
+- **« Annuler »** reprend le dernier non. Si un vote n'a pas pu être enregistré, la carte revient.
+- **Notre carnet** (Maintenant ou Souvenirs) : « C'est fait » fait claquer un tampon à l'encre avec le lieu et la date, rangé par ville. Les activités déjà faites ont le leur, et le tampon est le même sur les deux téléphones.
+- Lisible sans réseau, aucun appel payant, rien ne change dans la base.
+
 ## Nouveautés de la version 0.15.1 — Nouvelle icône
 - **Icône « Avion et île »** : écran d'accueil, onglet du navigateur et notifications. Elle est maintenant aussi en PNG, car l'iPhone ne prend pas les icônes SVG pour l'écran d'accueil.
 - Une app déjà installée peut garder l'ancienne icône : il faut alors la supprimer puis la remettre sur l'écran d'accueil, se reconnecter et réactiver les notifications.
