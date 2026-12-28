@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { geoOrthographic, geoPath } from 'd3-geo';
 import { feature } from 'topojson-client';
 import type { Topology } from 'topojson-specification';
@@ -9,12 +9,13 @@ import { PLANE } from '../lib/plane';
 import { between, clusters, projector, turn, vec, type LonLat, type View } from '../lib/sphere';
 
 export type PlanetTrip = { id: string; name: string; lat: number; lon: number; color: string };
-export type PlanetHandle = { /** L'avion part de la maison vers le voyage affiché. */ fly: () => void };
 type Props = {
   trips: PlanetTrip[];
   spots: CitySpot[];
-  /** Voyage de la carte affichée ; `null` : aucun, l'avion fait le tour du monde. */
+  /** Voyage de la carte affichée ; `null` : aucun. */
   focus: string | null;
+  /** Prochain voyage : tant que sa carte est affichée, l'avion attend à la maison. */
+  next: string | null;
   /** Haut des cartes, en pixels : le globe se place au-dessus. */
   floor: number;
   paused: boolean;
@@ -22,12 +23,13 @@ type Props = {
   onSpot: (s: CitySpot) => void;
 };
 type Light = { v: [number, number, number]; pop: number; m: number };
-type Flight = { from: LonLat; to: LonLat | null; t0: number; dur: number; trip: string | null };
+type Flight = { from: LonLat; /** `null` : tour du monde */ to: LonLat | null; /** Décollage, après la mise des gaz */ t0: number; dur: number };
 type Shot = { url: string; spot: CitySpot };
 type Pin = { el: HTMLButtonElement; at: LonLat; trip: string; spot: CitySpot | null; own: Shot[]; list: Shot[]; i: number; now: CitySpot | null; label: HTMLElement; color: string };
 
 const home: LonLat = [HOME.lon, HOME.lat];
 const REST = 1900; // durée d'une photo sur le globe
+const GAS = 1100; // mise des gaz avant le décollage, en ms
 
 /** Lumière d'une ville, dessinée une seule fois puis copiée. */
 function glow(center: string, mid: string): HTMLCanvasElement {
@@ -64,26 +66,26 @@ function slide(p: Pin) {
 }
 
 /** Globe de l'accueil : villes allumées, trajets, photos à leur place et avion. Dessiné sur le téléphone, donc visible sans réseau. */
-export default forwardRef<PlanetHandle, Props>(function Planet(props, ref) {
-  const box = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), layer = useRef<HTMLDivElement>(null);
+export default function Planet(props: Props) {
+  const box = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), layer = useRef<HTMLDivElement>(null), tap = useRef<HTMLButtonElement>(null);
   const latest = useRef(props); latest.current = props;
   const pins = useRef<Pin[]>([]);
   const flight = useRef<Flight | null>(null);
-  const last = useRef<LonLat>(home); // là où l'avion s'est posé
+  const last = useRef<LonLat>(home); // là où l'avion est garé
   const goal = useRef({ zoom: 1, moved: true });
   const { trips, spots, focus } = props;
 
-  const start = (from: LonLat, dur: number) => {
-    const id = latest.current.focus, t = latest.current.trips.find((x) => x.id === id);
-    if (id && !t) return; // voyage sans lieu : rien à survoler
-    flight.current = { from: t ? from : home, to: t ? [t.lon, t.lat] : null, t0: performance.now(), dur: t ? dur : 3600, trip: id };
+  /** Un appui sur l'avion : il met les gaz et part vers le voyage. Déjà arrivé, il rentre à la maison. */
+  const fly = () => {
+    if (flight.current) return;
+    const t = latest.current.trips.find((x) => x.id === latest.current.focus), back = last.current !== home;
+    flight.current = { from: last.current, to: back ? home : t ? [t.lon, t.lat] : null, t0: performance.now() + GAS, dur: back || t ? 3000 : 4200 };
     goal.current = { zoom: 1, moved: true };
   };
-  useImperativeHandle(ref, () => ({ fly: () => start(home, 2600) }), []);
 
-  // Changer de carte fait voler l'avion d'un voyage à l'autre ; le premier départ part de la maison.
+  // Autre carte : le globe y va, et l'avion est de nouveau garé à la maison.
   const target = trips.find((t) => t.id === focus);
-  useEffect(() => { start(last.current, 1700); }, [focus, target?.lat, target?.lon]);
+  useEffect(() => { flight.current = null; last.current = home; goal.current = { zoom: 1, moved: true }; }, [focus, target?.lat, target?.lon]);
 
   useEffect(() => {
     const seen = new Set(spots.filter((s) => s.thumbs.length || s.stamps).map((s) => s.tripId));
@@ -102,7 +104,7 @@ export default forwardRef<PlanetHandle, Props>(function Planet(props, ref) {
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const core = glow('rgba(255,246,220,1)', 'rgba(255,205,120,.75)'), halo = glow('rgba(255,190,100,.5)', 'rgba(255,160,70,.2)');
     let W = 0, H = 0, land: GeoPermissibleObjects | null = null, fine: GeoPermissibleObjects | null = null, asked = false, lights: Light[] = [], lit = 0;
-    let view: View | null = null, raf = 0, before = 0, slid = 0, touched = -1e9, spin = 0, ring: { at: LonLat; t: number } | null = null, alive = true, roof = 0;
+    let view: View | null = null, raf = 0, before = 0, slid = 0, touched = -1e9, spin = 0, ring: { at: LonLat; t: number } | null = null, alive = true, roof = 0, nose = 0;
     const jet = PLANE.map((p) => ({ fill: p.fill, path: new Path2D(p.d) }));
     const shape = (j: unknown) => { const t = j as Topology; return feature(t, t.objects.land) as GeoPermissibleObjects; };
     import('../assets/globe/land.json').then((m) => { if (alive) land = shape(m.default); }).catch(() => { /* globe sans continents */ });
@@ -156,7 +158,7 @@ export default forwardRef<PlanetHandle, Props>(function Planet(props, ref) {
       }
       g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.lineCap = 'round';
 
-      const F = flight.current, u = F ? Math.min(1, (now - F.t0) / F.dur) : 0, ease = u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u);
+      const F = flight.current, u = F ? Math.max(0, Math.min(1, (now - F.t0) / F.dur)) : 0, ease = u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u);
       const way = (to: LonLat | null, from: LonLat, k: number): LonLat => (to ? between(from, to, k) : [home[0] + 360 * k, home[1] * Math.cos(k * 2 * Math.PI)]);
       const lift = (from: LonLat, to: LonLat | null) => (to ? Math.min(0.2, 0.02 + Math.hypot(turn(from[0], to[0]), to[1] - from[1]) / 700) : 0.12);
       const line = (from: LonLat, to: LonLat | null, upTo: number, from0 = 0) => {
@@ -174,7 +176,7 @@ export default forwardRef<PlanetHandle, Props>(function Planet(props, ref) {
       for (const t of latest.current.trips) { g.strokeStyle = t.color; g.globalAlpha = t.id === latest.current.focus ? 0.9 : 0.35; line(home, [t.lon, t.lat], 1); }
       g.globalAlpha = 1;
       const dot = (q: number[], c: string, k: number) => { g.beginPath(); g.arc(q[0], q[1], k + 2.5, 0, 7); g.fillStyle = '#fff'; g.fill(); g.beginPath(); g.arc(q[0], q[1], k, 0, 7); g.fillStyle = c; g.fill(); };
-      const h = P(vec(home)); if (h[2] > 0.02) dot(h, '#0E0E0E', 3);
+      const wait = !flight.current && waiting(), h = P(vec(home)); if (h[2] > 0.02 && !wait) dot(h, '#0E0E0E', 3);
       if (ring) {
         const k = (now - ring.t) / 1300, q = P(vec(ring.at));
         if (k >= 1) ring = null; else if (q[2] > 0) for (const o of [0, 0.25]) if (k > o) { g.beginPath(); g.arc(q[0], q[1], 8 + (k - o) * 90, 0, 7); g.strokeStyle = `rgba(255,214,150,${(1 - k) * 0.9})`; g.lineWidth = 2.5; g.stroke(); }
@@ -182,7 +184,9 @@ export default forwardRef<PlanetHandle, Props>(function Planet(props, ref) {
 
       // Étiquettes et photos : une par endroit, les villes voisines partagent la même. Rien ne passe sur le titre.
       const at = pins.current.map((p) => { const q = P(vec(p.at)); return { p, x: q[0], y: q[1], z: q[2] }; });
-      const front = at.filter((o) => o.z > 0.12 && o.x > -20 && o.x < W + 20 && o.y > roof + (o.p.own.length ? 112 : 34) && o.y < H).sort((m, o) => Number(o.p.trip === latest.current.focus) - Number(m.p.trip === latest.current.focus) || o.p.own.length - m.p.own.length);
+      // L'avion garé à la maison reste toujours visible et touchable : une photo qui le couvrirait devient un point.
+      const free = (o: { x: number; y: number }) => !(wait || (F && now < F.t0 && F.from === home)) || Math.abs(o.x - h[0]) > 84 || o.y < h[1] - 44 || o.y > h[1] + 210;
+      const front = at.filter((o) => free(o) && o.z > 0.12 && o.x > -20 && o.x < W + 20 && o.y > roof + (o.p.own.length ? 112 : 34) && o.y < H).sort((m, o) => Number(o.p.trip === latest.current.focus) - Number(m.p.trip === latest.current.focus) || o.p.own.length - m.p.own.length);
       const groups = clusters(front, 62), heads = new Set(groups.map((c) => c[0].p));
       for (const o of at) { if (!heads.has(o.p)) o.p.el.style.visibility = 'hidden'; if (o.z > 0.05) dot([o.x, o.y], o.p.color, 5); }
       for (const [o, ...rest] of groups) {
@@ -193,22 +197,42 @@ export default forwardRef<PlanetHandle, Props>(function Planet(props, ref) {
       }
       if (now - slid > REST && !calm) { slid = now; for (const p of heads) slide(p); }
 
-      if (F) {
-        const k = ease, alt = lift(F.from, F.to), pos = (w: number) => P(vec(way(F.to, F.from, w)), 1 + alt * Math.sin(Math.PI * w)), q = pos(k), b = pos(Math.max(0, k - 0.015)), c = pos(Math.min(1, k + 0.015));
+      // Avion : garé, gaz, puis en vol.
+      const btn = tap.current!, landed = !F && last.current !== home, dest = latest.current.trips.find((t) => t.id === latest.current.focus);
+      let q: number[] | null = null;
+      if (F && now >= F.t0) {
+        const k = ease, alt = lift(F.from, F.to), pos = (w: number) => P(vec(way(F.to, F.from, w)), 1 + alt * Math.sin(Math.PI * w)), b = pos(Math.max(0, k - 0.015)), c = pos(Math.min(1, k + 0.015));
+        q = pos(k); if (Math.hypot(c[0] - b[0], c[1] - b[1]) > 0.5) nose = Math.atan2(c[1] - b[1], c[0] - b[0]);
         for (let j = 0; j < 8; j++) { g.strokeStyle = `rgba(255,240,214,${0.12 + j * 0.1})`; g.lineWidth = 1 + j * 0.35; const m = Math.max(0, k - 0.32), d = (k - m) / 8; line(F.from, F.to, m + d * (j + 1), m + d * j); }
-        if (seen(q)) {
-          const grow = 1 + 0.6 * Math.sin(Math.PI * k);
-          g.save(); g.translate(q[0], q[1]); g.rotate(Math.atan2(c[1] - b[1], c[0] - b[0])); g.scale(grow, grow);
-          g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 10; g.shadowOffsetY = 6;
-          g.rotate(Math.PI / 2); g.scale(0.62, 0.62);
-          jet.forEach((p, i) => { if (i === 3) g.shadowColor = 'transparent'; g.fillStyle = p.fill; g.fill(p.path); });
-          g.restore();
-        }
-        if (u >= 1) { flight.current = null; last.current = F.to ?? home; ring = { at: F.to ?? home, t: now }; }
+        if (seen(q)) plane(q, 1 + 0.5 * Math.sin(Math.PI * k), 1 - k, now);
+        if (u >= 1) { flight.current = null; last.current = F.to && F.to !== home ? F.to : home; ring = { at: last.current, t: now }; }
+      } else if (F || wait || landed) {
+        const at = F ? F.from : last.current, to: LonLat = F ? F.to ?? [at[0] + 10, at[1]] : landed ? home : dest ? [dest.lon, dest.lat] : [at[0] + 10, at[1]];
+        const n = P(vec(between(at, to, 0.03))); q = P(vec(at)); nose = Math.atan2(n[1] - q[1], n[0] - q[0]);
+        const gas = F ? 1 - (F.t0 - now) / GAS : 0, shake = gas * 1.6;
+        if (q[2] > 0.05) plane([q[0] + Math.sin(now / 9) * shake, q[1] + Math.cos(now / 7) * shake], 1, gas, now); else q = null;
       }
+      const show = !!q && !F && q[1] > roof;
+      btn.style.visibility = show ? 'visible' : 'hidden'; btn.classList.toggle('home-base', wait);
+      if (q && show) { btn.style.transform = `translate(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px) translate(-50%,-50%)`; btn.setAttribute('aria-label', landed ? 'Faire rentrer l’avion' : dest ? `Faire décoller l’avion vers ${dest.name}` : 'Faire décoller l’avion'); }
+    };
+    /** L'avion n'attend à la maison que sur la carte du prochain voyage, ou sans voyage à montrer. */
+    const waiting = () => { const p = latest.current; return last.current === home && (p.focus === p.next || !p.trips.some((t) => t.id === p.focus)); };
+    /** `gas` : puissance des réacteurs, de 0 à 1. */
+    const plane = (q: number[], grow: number, gas: number, now: number) => {
+      g.save(); g.translate(q[0], q[1]); g.rotate(nose + Math.PI / 2); g.scale(0.72 * grow, 0.72 * grow);
+      if (gas > 0) {
+        g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, gas * 1.3);
+        const f = 10 + gas * 26 + (calm ? 0 : Math.sin(now / 24) * 4);
+        for (const x of [-12, 12]) { g.drawImage(core, x - 6, 2 - 6, 12, f + 6); g.drawImage(halo, x - 13, -8, 26, f + 22); }
+        g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      }
+      g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 10; g.shadowOffsetY = 6;
+      jet.forEach((p, i) => { if (i === 3) g.shadowColor = 'transparent'; g.fillStyle = p.fill; g.fill(p.path); });
+      if (!calm && now % 1400 < 160) { g.globalCompositeOperation = 'lighter'; g.drawImage(core, -9, -7, 18, 18); } // feu clignotant
+      g.restore();
     };
 
-    let ready = false;
     const step = (now: number) => {
       raf = requestAnimationFrame(step);
       const p = latest.current;
@@ -219,15 +243,16 @@ export default forwardRef<PlanetHandle, Props>(function Planet(props, ref) {
       const to = place();
       const t = p.trips.find((x) => x.id === p.focus), F = flight.current;
       if (!view) view = { lon: home[0], lat: 24, ...to, r: to.r * 0.8 };
-      if (lights.length) { if (!ready) { ready = true; if (F) F.t0 = now; } lit = calm ? 1 : Math.min(1, lit + dt / 2200); }
+      if (lights.length) { lit = calm ? 1 : Math.min(1, lit + dt / 2200); }
       const k = calm ? 1 : 1 - Math.exp(-dt / 260);
       view.x += (to.x - view.x) * k; view.y += (to.y - view.y) * k; view.r += (to.r - view.r) * k;
       if (calm && F) { flight.current = null; last.current = F.to ?? home; }
       if (!fingers.size && now - touched > (goal.current.zoom > 1.15 ? 15_000 : 3500)) {
         if (goal.current.zoom > 1.15 && !flight.current) goal.current.zoom = 1;
-        const u = F ? Math.min(1, (now - F.t0) / F.dur) : 1;
-        const aim: LonLat = F && !F.to ? [home[0] + 360 * (u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u)), 20] : t ? [t.lon + (calm ? 0 : Math.sin(now / 7000) * 7), t.lat - 8] : [home[0], 24];
-        const c = calm ? 1 : 1 - Math.exp(-dt / (F ? (F.to ? 620 : 120) : 500));
+        const u = F ? Math.max(0, Math.min(1, (now - F.t0) / F.dur)) : 0, e = u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u), sway = calm ? 0 : Math.sin(now / 7000) * 7;
+        const at: LonLat = F ? (F.to ? between(F.from, F.to, e) : [home[0] + 360 * e, home[1] * Math.cos(e * 2 * Math.PI)]) : !t || waiting() ? home : [t.lon, t.lat];
+        const aim: LonLat = [at[0] + (F ? 0 : sway), at[1] - (at === home ? 14 : 8)];
+        const c = calm ? 1 : 1 - Math.exp(-dt / (F ? 260 : 500));
         view.lon += turn(view.lon, aim[0]) * c; view.lat += (aim[1] - view.lat) * c;
       } else if (!fingers.size) { view.lon += spin; spin *= 0.94; }
       goal.current.moved = Math.abs(to.r - view.r) > 1;
@@ -260,7 +285,8 @@ export default forwardRef<PlanetHandle, Props>(function Planet(props, ref) {
   return (
     <div ref={box} className="planet" role="region" aria-label={`Globe de vos voyages : ${trips.map((t) => t.name).join(', ') || 'aucun voyage placé'}`}>
       <canvas ref={canvas} />
+      <button ref={tap} type="button" className="plane-btn" onClick={fly}><b>Décoller</b></button>
       <div ref={layer} className="pins" />
     </div>
   );
-});
+}

@@ -637,6 +637,9 @@ select.input { font-family: inherit; color: inherit; }
 .planet canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 .pins { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .pin { position: absolute; left: 0; top: 0; min-width: 44px; padding: 14px 4px 9px; border: 0; background: none; transform-origin: 50% 100%; will-change: transform; visibility: hidden; pointer-events: auto; }
+.plane-btn { position: absolute; left: 0; top: 0; width: 76px; height: 76px; padding: 0; border: 0; border-radius: 50%; background: none; visibility: hidden; }
+.plane-btn b { display: none; position: absolute; left: 50%; top: 66px; transform: translateX(-50%); padding: 7px 14px; border-radius: 999px; background: #fff; color: var(--black); font-size: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
+.plane-btn.home-base b { display: block; }
 .pin b { position: relative; display: inline-block; padding: 4px 10px; border-radius: 999px; background: #fff; color: var(--black); font-size: 13px; white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
 .snap { width: 82px; padding-top: 0; }
 .snap::before { content: ''; position: absolute; left: 8px; top: 0; width: 66px; height: 70px; border-radius: 14px; background: #fff; opacity: .55; transform: rotate(7deg); }
@@ -649,13 +652,6 @@ select.input { font-family: inherit; color: inherit; }
 .home-top { position: absolute; z-index: 2; left: 20px; right: 20px; top: calc(env(safe-area-inset-top) + 20px); display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
 .home-top .h1 { margin: 0; font-size: 34px; }
 .home-top .icon-btn { width: 46px; height: 46px; border-radius: 50%; pointer-events: auto; border-width: 1px; }
-.sling { position: absolute; z-index: 3; right: 74px; top: calc(env(safe-area-inset-top) + 14px); width: 56px; height: 62px; padding: 0; border: 0; background: none; touch-action: none; cursor: grab; }
-.sling svg { position: absolute; left: 50%; pointer-events: none; overflow: visible; }
-.sling .band { top: 0; margin-left: -32px; fill: rgba(255,255,255,.5); }
-.sling .band path { fill: none; stroke: rgba(255,255,255,.5); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.sling .jet { top: 6px; margin-left: -24px; transform: translateY(var(--pull)); filter: drop-shadow(0 5px 8px rgba(0,0,0,.5)); }
-.sling.back .jet { transition: transform .4s cubic-bezier(.2,2,.4,.8); }
-.sling.gone .jet { transform: translateY(-180px) scale(.7); opacity: 0; transition: transform .28s ease-in, opacity .1s .2s; }
 .home-low { position: absolute; z-index: 2; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 14px); }
 .home-low .offline-bar { margin: 0 20px; background: rgba(46,45,42,.92); }
 .cards { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 14px 26px 18px; scrollbar-width: none; }
@@ -678,7 +674,7 @@ select.input { font-family: inherit; color: inherit; }
 .couple p { margin: 0; font-size: 15px; font-weight: 600; }
 .couple button:first-of-type:last-child { background: var(--surface); border-top: 1px solid var(--line); border-radius: 0 0 20px 20px; }
 @media (max-height: 640px) { .cards .trip { min-height: 156px; padding-top: 14px; } .cards b { font-size: 30px; } }
-@media (prefers-reduced-motion: reduce) { .snap img, .sling .jet, .sling.back .jet, .sling.gone .jet { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .snap img { transition: none; } }
 @media (max-width: 350px) { .home-top .h1 { font-size: 27px; } }
 
 /* v0.25 : photos en polaroïds et page d'une ville */

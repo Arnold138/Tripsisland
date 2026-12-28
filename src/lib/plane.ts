@@ -1,4 +1,4 @@
-/** Avion de ligne vu de dessus, nez vers le haut, centré sur 0,0 (environ 60 × 62). Mêmes pièces pour le lanceur et le globe. */
+/** Avion de ligne vu de dessus, nez vers le haut, centré sur 0,0 (environ 60 × 62). */
 export const PLANE: { d: string; fill: string }[] = [
   // Réacteurs, sous les ailes
   { d: 'M9.6 -5.5q2.4 -2.4 4.8 0v8h-4.8zM-9.6 -5.5q-2.4 -2.4 -4.8 0v8h4.8z', fill: '#8E8C85' },

@@ -11,8 +11,6 @@ import Settings from './Settings';
 import Search from './Search';
 import Sheet from './Sheet';
 import Icon from './Icon';
-import Sling from './Sling';
-import type { PlanetHandle } from './Planet';
 import type { Tab } from './Trip';
 import type { Ctx } from '../App';
 
@@ -35,7 +33,7 @@ export default function Home({ ctx, onTastes, onOpen }: { ctx: Ctx; onTastes: ()
   const [spot, setSpot] = useState<CitySpot | null>(null);
   const [index, setIndex] = useState(0);
   const [, setCopied] = useState(0); // les copies des voyages viennent d'être mises à jour
-  const cards = useRef<HTMLDivElement>(null), planet = useRef<PlanetHandle>(null);
+  const cards = useRef<HTMLDivElement>(null);
   const [floor, setFloor] = useState(0);
 
   const load = useCallback(async () => {
@@ -108,13 +106,12 @@ export default function Home({ ctx, onTastes, onOpen }: { ctx: Ctx; onTastes: ()
   return (
     <main className="home">
       <Suspense fallback={null}>
-        <Planet ref={planet} trips={placed} spots={spots} focus={shown?.id ?? null} floor={floor} paused={searching || settings || !!adding || !!spot} onTrip={openTrip} onSpot={setSpot} />
+        <Planet trips={placed} spots={spots} focus={shown?.id ?? null} next={next?.id ?? null} floor={floor} paused={searching || settings || !!adding || !!spot} onTrip={openTrip} onSpot={setSpot} />
       </Suspense>
       <header className="home-top">
         <h1 className="h1">Vos voyages</h1>
         <button className="icon-btn glass" onClick={() => setSettings(true)} aria-label="Paramètres"><Icon name="gear" /></button>
       </header>
-      <Sling onLaunch={() => planet.current?.fly()} />
 
       <div className="home-low">
         <OfflineBar at={copy?.at ?? null} />

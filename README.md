@@ -4,9 +4,9 @@ Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux 
 
 ## Nouveautés de la version 0.26 — L'accueil : un globe de nuit et des cartes
 - **Un globe en grand** : 7 342 villes s'allument, les plus grandes scintillent. Un doigt le tourne, deux doigts l'agrandissent. Il est dessiné par l'app, donc visible sans réseau.
-- **Une carte par voyage**, à faire glisser : le compte à rebours et la seule chose à savoir (« 3 choses à réserver »). L'avion vole d'un voyage à l'autre et le globe le suit.
+- **Une carte par voyage**, à faire glisser : le compte à rebours et la seule chose à savoir (« 3 choses à réserver »). Le globe tourne vers le voyage affiché.
 - **Vos photos défilent sur le globe**, à l'endroit de la ville. Toucher ouvre les photos et les tampons de cette ville. Les villes voisines partagent la même vignette ; agrandir le globe les sépare.
-- **L'avion à tirer** remplace le cordon : on tire, on lâche, il s'envole de la maison vers le voyage affiché. Un appui marche aussi.
+- **L'avion** attend à la maison (centre de la France). Un appui : il met les gaz, décolle et file vers le prochain voyage, suivi par le globe. Un second appui le ramène. Il remplace le cordon.
 - **Toujours en mode nuit** : le mode clair est retiré. Les billets restent sur fond clair, pour être lus par une machine.
 - **Verre dépoli** sur les cartes, la recherche et la barre d'onglets.
 - **Paramètres** reçoit Nos goûts, le résumé (pays, jours, photos) et la version.
