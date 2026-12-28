@@ -7,7 +7,7 @@ import { cosyStyle } from '../lib/mapstyle';
 import { isDark } from '../lib/theme';
 import { buildStory, groupPhotos, type Pt } from '../lib/story';
 import { localTime, zoneOf } from '../lib/zone';
-import { arc, HOME } from './Globe';
+import { arc, HOME } from '../lib/arc';
 import Icon from './Icon';
 import { longDay, type TripData } from './Trip';
 

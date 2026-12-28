@@ -1,4 +1,4 @@
-import type { Map as GlMap, StyleSpecification } from 'maplibre-gl';
+import type { StyleSpecification } from 'maplibre-gl';
 import { isDark } from './theme';
 
 // Carte gratuite et sans clé (OpenFreeMap). Palette « cosy » : terre crème, mer sauge, parcs vert tendre.
@@ -43,9 +43,3 @@ export async function cosyStyle(kind: 'globe' | 'city'): Promise<StyleSpecificat
   return s;
 }
 
-/** Repeint une carte déjà affichée aux couleurs du mode en cours. */
-export async function recolor(m: GlMap, kind: 'globe' | 'city'): Promise<void> {
-  for (const l of (await cosyStyle(kind)).layers) {
-    for (const [k, v] of Object.entries(l.paint ?? {})) if (k.endsWith('-color') && m.getLayer(l.id)) m.setPaintProperty(l.id, k, v);
-  }
-}

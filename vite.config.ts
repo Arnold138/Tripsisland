@@ -14,6 +14,7 @@ export default defineConfig({
       injectRegister: false,
       workbox: {
         importScripts: ['push-sw.js'], // notifications
+        globIgnores: ['**/land-fine-*'], // contours détaillés du globe : chargés seulement si on zoome
         cleanupOutdatedCaches: true, skipWaiting: true, clientsClaim: true,
         // Polices gardées sur le téléphone : sans réseau, l'app garde son allure et n'attend pas Google.
         runtimeCaching: [
@@ -26,8 +27,8 @@ export default defineConfig({
         name: 'TripIsland',
         short_name: 'TripIsland',
         description: 'Vos voyages à deux',
-        theme_color: '#F4F3EF',
-        background_color: '#F4F3EF',
+        theme_color: '#0E0E0E',
+        background_color: '#0E0E0E',
         display: 'standalone',
         start_url: './',
         scope: './',

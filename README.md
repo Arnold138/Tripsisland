@@ -2,13 +2,16 @@
 
 Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux téléphones.
 
-## Nouveautés de la version 0.24 — L'accueil plus simple
-- **En haut** : le titre, le cordon et Paramètres, rien d'autre.
-- **Le prochain voyage en grand**, juste sous le globe, avec le nombre de jours avant le départ. Les autres voyages sont sur une ligne.
-- **Rechercher un lieu**, **Ajouter un voyage** (à venir ou déjà fait) et **Nos goûts** : une seule liste, toujours au même endroit.
-- Pays, jours et photos : une ligne en bas, avec vos deux initiales et la version.
-- Les boutons qui répétaient le nom des voyages sous le globe sont retirés : toucher un voyage sur le globe l'ouvre, comme avant.
-- Un voyage dont la date de fin est passée se range seul dans Souvenirs. Rien ne change dans la base, aucun appel payant ajouté.
+## Nouveautés de la version 0.26 — L'accueil : un globe de nuit et des cartes
+- **Un globe en grand** : 7 342 villes s'allument, les plus grandes scintillent. Un doigt le tourne, deux doigts l'agrandissent. Il est dessiné par l'app, donc visible sans réseau.
+- **Une carte par voyage**, à faire glisser : le compte à rebours et la seule chose à savoir (« 3 choses à réserver »). L'avion vole d'un voyage à l'autre et le globe le suit.
+- **Vos photos défilent sur le globe**, à l'endroit de la ville. Toucher ouvre les photos et les tampons de cette ville. Les villes voisines partagent la même vignette ; agrandir le globe les sépare.
+- **L'avion à tirer** remplace le cordon : on tire, on lâche, il s'envole de la maison vers le voyage affiché. Un appui marche aussi.
+- **Toujours en mode nuit** : le mode clair est retiré. Les billets restent sur fond clair, pour être lus par une machine.
+- **Verre dépoli** sur les cartes, la recherche et la barre d'onglets.
+- **Paramètres** reçoit Nos goûts, le résumé (pays, jours, photos) et la version.
+- Un voyage dont la date de fin est passée devient un souvenir tout seul.
+- Aucun changement en base, aucun appel payant ajouté. Villes et continents : Natural Earth, domaine public.
 
 ## Nouveautés de la version 0.23 — Jours et Match plus simples
 - **Jours** : une seule étape en grand (l'heure, le lieu, une phrase, « Y aller » et « Fait »), les autres sur une ligne. Aujourd'hui, elle suit l'heure.
