@@ -101,7 +101,7 @@ export default forwardRef<PlanetHandle, Props>(function Planet(props, ref) {
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const core = glow('rgba(255,246,220,1)', 'rgba(255,205,120,.75)'), halo = glow('rgba(255,190,100,.5)', 'rgba(255,160,70,.2)');
     let W = 0, H = 0, land: GeoPermissibleObjects | null = null, fine: GeoPermissibleObjects | null = null, asked = false, lights: Light[] = [], lit = 0;
-    let view: View | null = null, raf = 0, before = 0, slid = 0, touched = -1e9, spin = 0, ring: { at: LonLat; t: number } | null = null, alive = true;
+    let view: View | null = null, raf = 0, before = 0, slid = 0, touched = -1e9, spin = 0, ring: { at: LonLat; t: number } | null = null, alive = true, roof = 0;
     const shape = (j: unknown) => { const t = j as Topology; return feature(t, t.objects.land) as GeoPermissibleObjects; };
     import('../assets/globe/land.json').then((m) => { if (alive) land = shape(m.default); }).catch(() => { /* globe sans continents */ });
     import('../assets/globe/lights.json').then((m) => {
@@ -115,6 +115,7 @@ export default forwardRef<PlanetHandle, Props>(function Planet(props, ref) {
     };
     const place = () => {
       const safe = parseFloat(getComputedStyle(box.current!).getPropertyValue('padding-top')) || 0, top = safe + 60;
+      roof = top;
       const floor = latest.current.floor || H * 0.58, r = Math.max(110, Math.min(W * 0.47, (floor - top) * 0.52));
       return { x: W / 2, y: top + (floor - top) * 0.5, r: r * goal.current.zoom };
     };
@@ -177,9 +178,9 @@ export default forwardRef<PlanetHandle, Props>(function Planet(props, ref) {
         if (k >= 1) ring = null; else if (q[2] > 0) for (const o of [0, 0.25]) if (k > o) { g.beginPath(); g.arc(q[0], q[1], 8 + (k - o) * 90, 0, 7); g.strokeStyle = `rgba(255,214,150,${(1 - k) * 0.9})`; g.lineWidth = 2.5; g.stroke(); }
       }
 
-      // Étiquettes et photos : une par endroit, les villes voisines partagent la même.
+      // Étiquettes et photos : une par endroit, les villes voisines partagent la même. Rien ne passe sur le titre.
       const at = pins.current.map((p) => { const q = P(vec(p.at)); return { p, x: q[0], y: q[1], z: q[2] }; });
-      const front = at.filter((o) => o.z > 0.12 && o.x > -20 && o.x < W + 20 && o.y > 0 && o.y < H).sort((m, o) => Number(o.p.trip === latest.current.focus) - Number(m.p.trip === latest.current.focus) || o.p.own.length - m.p.own.length);
+      const front = at.filter((o) => o.z > 0.12 && o.x > -20 && o.x < W + 20 && o.y > roof + (o.p.own.length ? 112 : 34) && o.y < H).sort((m, o) => Number(o.p.trip === latest.current.focus) - Number(m.p.trip === latest.current.focus) || o.p.own.length - m.p.own.length);
       const groups = clusters(front, 62), heads = new Set(groups.map((c) => c[0].p));
       for (const o of at) { if (!heads.has(o.p)) o.p.el.style.visibility = 'hidden'; if (o.z > 0.05) dot([o.x, o.y], o.p.color, 5); }
       for (const [o, ...rest] of groups) {
