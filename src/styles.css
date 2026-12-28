@@ -653,9 +653,9 @@ select.input { font-family: inherit; color: inherit; }
 .sling svg { position: absolute; left: 50%; pointer-events: none; overflow: visible; }
 .sling .band { top: 0; margin-left: -32px; fill: rgba(255,255,255,.5); }
 .sling .band path { fill: none; stroke: rgba(255,255,255,.5); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.sling .paper { top: 12px; margin-left: -16px; transform: translateY(var(--pull)); filter: drop-shadow(0 5px 8px rgba(0,0,0,.5)); }
-.sling.back .paper { transition: transform .4s cubic-bezier(.2,2,.4,.8); }
-.sling.gone .paper { transform: translateY(-180px) scale(.7); opacity: 0; transition: transform .28s ease-in, opacity .1s .2s; }
+.sling .jet { top: 6px; margin-left: -24px; transform: translateY(var(--pull)); filter: drop-shadow(0 5px 8px rgba(0,0,0,.5)); }
+.sling.back .jet { transition: transform .4s cubic-bezier(.2,2,.4,.8); }
+.sling.gone .jet { transform: translateY(-180px) scale(.7); opacity: 0; transition: transform .28s ease-in, opacity .1s .2s; }
 .home-low { position: absolute; z-index: 2; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 14px); }
 .home-low .offline-bar { margin: 0 20px; background: rgba(46,45,42,.92); }
 .cards { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 14px 26px 18px; scrollbar-width: none; }
@@ -678,7 +678,7 @@ select.input { font-family: inherit; color: inherit; }
 .couple p { margin: 0; font-size: 15px; font-weight: 600; }
 .couple button:first-of-type:last-child { background: var(--surface); border-top: 1px solid var(--line); border-radius: 0 0 20px 20px; }
 @media (max-height: 640px) { .cards .trip { min-height: 156px; padding-top: 14px; } .cards b { font-size: 30px; } }
-@media (prefers-reduced-motion: reduce) { .snap img, .sling .paper, .sling.back .paper, .sling.gone .paper { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .snap img, .sling .jet, .sling.back .jet, .sling.gone .jet { transition: none; } }
 @media (max-width: 350px) { .home-top .h1 { font-size: 27px; } }
 
 /* v0.25 : photos en polaroïds et page d'une ville */

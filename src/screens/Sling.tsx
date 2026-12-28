@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { CLICK, clicks, stretch } from '../lib/pull';
+import { PLANE } from '../lib/plane';
 
-/** Avion en papier sur un élastique : on tire, on lâche, il s'envole vers le voyage. Un simple appui marche aussi. */
+/** Avion de ligne sur un élastique : on tire, on lâche, il s'envole vers le voyage. Un simple appui marche aussi. */
 export default function Sling({ onLaunch }: { onLaunch: () => void }) {
   const [pull, setPull] = useState(0);
   const [held, setHeld] = useState(false);
@@ -27,7 +28,7 @@ export default function Sling({ onLaunch }: { onLaunch: () => void }) {
       onPointerMove={(e) => { if (start.current === null) return; const dy = e.clientY - start.current; if (Math.abs(dy) > 4) moved.current = true; setPull(stretch(dy)); }}
       onPointerUp={() => release(true)} onPointerCancel={() => release(false)}>
       <svg className="band" viewBox="0 0 64 150" width="64" height="150" aria-hidden="true"><path d={`M8 8L32 ${26 + pull}L56 8`} /><circle cx="8" cy="8" r="3" /><circle cx="56" cy="8" r="3" /></svg>
-      <svg className="paper" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path d="M16 2L28 28 16 22 4 28z" fill="#fff" /><path d="M16 2L28 28 16 22z" fill="#C9C7BF" /></svg>
+      <svg className="jet" viewBox="-32 -34 64 68" width="48" height="51" aria-hidden="true">{PLANE.map((p) => <path key={p.d} d={p.d} fill={p.fill} />)}</svg>
     </button>
   );
 }

@@ -5,6 +5,7 @@ import type { Topology } from 'topojson-specification';
 import type { GeoPermissibleObjects } from 'd3-geo';
 import type { CitySpot } from '../lib/cities';
 import { HOME } from '../lib/arc';
+import { PLANE } from '../lib/plane';
 import { between, clusters, projector, turn, vec, type LonLat, type View } from '../lib/sphere';
 
 export type PlanetTrip = { id: string; name: string; lat: number; lon: number; color: string };
@@ -102,6 +103,7 @@ export default forwardRef<PlanetHandle, Props>(function Planet(props, ref) {
     const core = glow('rgba(255,246,220,1)', 'rgba(255,205,120,.75)'), halo = glow('rgba(255,190,100,.5)', 'rgba(255,160,70,.2)');
     let W = 0, H = 0, land: GeoPermissibleObjects | null = null, fine: GeoPermissibleObjects | null = null, asked = false, lights: Light[] = [], lit = 0;
     let view: View | null = null, raf = 0, before = 0, slid = 0, touched = -1e9, spin = 0, ring: { at: LonLat; t: number } | null = null, alive = true, roof = 0;
+    const jet = PLANE.map((p) => ({ fill: p.fill, path: new Path2D(p.d) }));
     const shape = (j: unknown) => { const t = j as Topology; return feature(t, t.objects.land) as GeoPermissibleObjects; };
     import('../assets/globe/land.json').then((m) => { if (alive) land = shape(m.default); }).catch(() => { /* globe sans continents */ });
     import('../assets/globe/lights.json').then((m) => {
@@ -198,8 +200,8 @@ export default forwardRef<PlanetHandle, Props>(function Planet(props, ref) {
           const grow = 1 + 0.6 * Math.sin(Math.PI * k);
           g.save(); g.translate(q[0], q[1]); g.rotate(Math.atan2(c[1] - b[1], c[0] - b[0])); g.scale(grow, grow);
           g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 10; g.shadowOffsetY = 6;
-          g.fillStyle = '#fff'; g.beginPath(); g.moveTo(15, 0); g.lineTo(-10, -10); g.lineTo(-5, 0); g.lineTo(-10, 10); g.closePath(); g.fill();
-          g.shadowColor = 'transparent'; g.fillStyle = '#C9C7BF'; g.beginPath(); g.moveTo(15, 0); g.lineTo(-10, 10); g.lineTo(-5, 0); g.closePath(); g.fill();
+          g.rotate(Math.PI / 2); g.scale(0.62, 0.62);
+          jet.forEach((p, i) => { if (i === 3) g.shadowColor = 'transparent'; g.fillStyle = p.fill; g.fill(p.path); });
           g.restore();
         }
         if (u >= 1) { flight.current = null; last.current = F.to ?? home; ring = { at: F.to ?? home, t: now }; }
