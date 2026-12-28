@@ -14,3 +14,27 @@ export async function readMeta(f: Blob | ArrayBuffer | Uint8Array, trip?: Place)
   }
   return { ...place, taken_at };
 }
+
+const MAX = 960, MINI = 360;
+
+function draw(img: HTMLImageElement, max: number, quality: number): Promise<Blob> {
+  const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(img.naturalWidth * scale)); c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+  return new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('compression'))), 'image/jpeg', quality))
+    .finally(() => { c.width = c.height = 0; }); // sur iPhone, la mémoire des canvas est limitée : on la rend tout de suite
+}
+
+/**
+ * Réduit une photo : 960 px pour la regarder (environ 100 à 250 Ko), 360 px pour les vignettes.
+ * À appeler une photo à la fois : ouverte en entier, une photo d'iPhone prend 50 à 190 Mo de mémoire.
+ */
+export async function shrink(f: Blob): Promise<{ photo: Blob; mini: Blob }> {
+  const url = URL.createObjectURL(f), img = new Image();
+  try {
+    img.src = url;
+    await img.decode();
+    return { photo: await draw(img, MAX, 0.65), mini: await draw(img, MINI, 0.6) };
+  } finally { img.removeAttribute('src'); URL.revokeObjectURL(url); }
+}

@@ -32,6 +32,9 @@ export default function NowTab({ d }: { d: TripData }) {
   const firstCity = days.map((x) => d.plans[x]?.city).find(Boolean);
   const lastMsg = others[others.length - 1];
 
+  // Voyage passé : les photos d'abord. Sinon elles restent en bas, après le programme.
+  const album = <><div className="sec-head"><h2>Photos souvenirs</h2></div><Photos tripId={trip.id} place={trip} /></>;
+
   return (
     <section className="tab-body" aria-label={past ? 'Souvenirs' : 'Maintenant'}>
       {!past && !during && until != null && until > 0 && (
@@ -60,7 +63,7 @@ export default function NowTab({ d }: { d: TripData }) {
         <div className="hero">
           <p className="mono" style={{ color: '#B9B8B2', margin: 0 }}>Souvenir</p>
           <p className="big" style={{ fontSize: 40 }}>{trip.title}</p>
-          <p style={{ margin: 0, color: '#D6D4CD' }}>{done.length} activité{done.length > 1 ? 's' : ''} faite{done.length > 1 ? 's' : ''} · ajoutez vos photos, leur lieu s’affiche sur le globe.</p>
+          <p style={{ margin: 0, color: '#D6D4CD' }}>{done.length} activité{done.length > 1 ? 's' : ''} faite{done.length > 1 ? 's' : ''}.</p>
         </div>
       )}
 
@@ -83,6 +86,8 @@ export default function NowTab({ d }: { d: TripData }) {
           <button onClick={() => d.go('us')}><Icon name="chat" /><b>{partnerName}</b><span>{lastMsg ? '« ' + lastMsg.body.slice(0, 22) + (lastMsg.body.length > 22 ? '… »' : ' »') : 'lui écrire'}</span></button>
         </div>
       )}
+
+      {past && album}
 
       <LineButton d={d} past={past} />
 
@@ -121,8 +126,7 @@ export default function NowTab({ d }: { d: TripData }) {
         </ul>
       )}
 
-      <div className="sec-head"><h2>Photos souvenirs</h2></div>
-      <Photos tripId={trip.id} place={trip} />
+      {!past && album}
     </section>
   );
 }
