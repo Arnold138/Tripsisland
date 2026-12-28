@@ -644,3 +644,30 @@ select.input { font-family: inherit; color: inherit; }
 .yes-row .state.no { color: var(--alert); }
 .yes-row .state.yes { color: var(--ok-text); }
 .yes-row .btn { flex: none; width: auto; padding: 0 16px; }
+
+/* v0.25 : photos en polaroïds et page d'une ville */
+.photos { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; }
+.polaroids { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 14px; padding: 8px 4px 10px; }
+.polaroid { min-width: 0; border: 0; border-radius: 4px; padding: 9px 9px 0; background: #fff; color: var(--black); box-shadow: 0 1px 2px rgba(60,40,20,.14), 0 8px 20px rgba(60,40,20,.14); transform: rotate(var(--tilt)); }
+.polaroid > span { display: block; position: relative; aspect-ratio: 1; overflow: hidden; background: #D9D2C5; }
+.polaroid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.polaroid > span::after { content: ''; position: absolute; inset: 0; background: #D9D2C5; opacity: 0; }
+.polaroid.blank > span::after { opacity: 1; }
+.polaroid.reveal > span::after { animation: reveal 2.2s ease-out var(--wait) both; }
+.polaroid small { display: block; padding: 9px 0 13px; font-size: 14px; font-weight: 600; letter-spacing: -.02em; text-align: center; }
+@keyframes reveal { from { opacity: 1; } 35% { opacity: .82; } to { opacity: 0; } }
+.photo-state p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--muted2); text-align: center; }
+.photo-state i { display: block; height: 6px; border-radius: 6px; background: var(--line); margin-bottom: 10px; overflow: hidden; }
+.photo-state i::after { content: ''; display: block; height: 100%; border-radius: 6px; background: var(--accent); transform-origin: left; transform: scaleX(var(--part)); transition: transform .3s; }
+.city-page { z-index: 26; }
+.viewer { position: fixed; inset: 0; z-index: 40; background: rgba(14,14,14,.96); color: #fff; display: flex; flex-direction: column; gap: 14px; padding: calc(env(safe-area-inset-top) + 10px) 0 calc(env(safe-area-inset-bottom) + 16px); }
+.viewer header { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 20px; }
+.viewer header .mono { color: #B9B8B2; }
+.viewer header button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255,255,255,.12); display: grid; place-items: center; }
+.viewer-strip { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.viewer-strip::-webkit-scrollbar { display: none; }
+.viewer-strip > div { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; min-height: 0; }
+.viewer-strip img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.viewer p { margin: 0; text-align: center; font-size: 15px; color: #D6D4CD; }
+.viewer .btn { width: auto; margin: 0 20px; }
+@media (prefers-reduced-motion: reduce) { .polaroid.reveal > span::after { animation: none; } .photo-state i::after { transition: none; } }

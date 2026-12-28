@@ -2,6 +2,14 @@
 
 Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux téléphones.
 
+## Nouveautés de la version 0.25 — Des photos par dizaines
+- **Ajouter 30, 60 photos ou plus** : elles sont réduites une par une et envoyées trois par trois. L'écran reste allumé pendant l'envoi quand l'iPhone le permet, et l'app ne se met plus à jour au milieu.
+- **Bilan honnête** : seules les photos vraiment enregistrées sont comptées. « Réessayer » renvoie celles qui ne sont pas parties. Choisir deux fois la même photo ne l'ajoute pas deux fois.
+- **Plus légères** : 960 px au lieu de 1280, avec une vignette de 360 px pour les listes, le récit et le globe.
+- **Polaroïds** : les photos sortent blanches puis se révèlent. En grand, on glisse de l'une à l'autre. Pour un voyage passé, l'album est en haut de Souvenirs.
+- **Par ville** : chaque photo est rangée dans sa ville (lieu de la photo, puis programme du jour, puis voyage). La page d'une ville réunit ses photos et ses tampons ; elle s'ouvrira depuis le globe de l'accueil dans une prochaine version.
+- Aucun changement en base, aucun appel payant ajouté.
+
 ## Nouveautés de la version 0.23 — Jours et Match plus simples
 - **Jours** : une seule étape en grand (l'heure, le lieu, une phrase, « Y aller » et « Fait »), les autres sur une ligne. Aujourd'hui, elle suit l'heure.
 - **Un seul signal par étape** : à réserver, puis forte affluence, puis billet, puis réservé.
