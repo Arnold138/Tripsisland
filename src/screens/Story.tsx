@@ -7,7 +7,7 @@ import { cosyStyle } from '../lib/mapstyle';
 import { isDark } from '../lib/theme';
 import { buildStory, groupPhotos, type Pt } from '../lib/story';
 import { localTime, zoneOf } from '../lib/zone';
-import { arc, HOME } from './Globe';
+import { arc, HOME } from '../lib/arc';
 import Icon from './Icon';
 import { longDay, type TripData } from './Trip';
 
@@ -127,7 +127,7 @@ export default function Story({ d, onClose }: { d: TripData; onClose: () => void
     for (const g of groupPhotos(shots, chapter?.path ?? everything)) {
       const el = document.createElement('button'); el.className = 'photo-pin';
       el.setAttribute('aria-label', plural(g.photos.length, 'photo') + ' ici');
-      if (g.photos[0].url) { const img = document.createElement('img'); img.src = g.photos[0].url; img.alt = ''; el.append(img); }
+      if (g.photos[0].mini) { const img = document.createElement('img'); img.src = g.photos[0].mini; img.alt = ''; el.append(img); }
       if (g.photos.length > 1) { const b = document.createElement('b'); b.textContent = String(g.photos.length); el.append(b); }
       el.addEventListener('click', (e) => { e.stopPropagation(); setPlaying(false); setViewer({ list: g.photos, i: 0 }); });
       mark(el, g, { anchor: 'bottom', offset: [0, -14] }); // au-dessus du numéro de l'activité
@@ -153,7 +153,7 @@ export default function Story({ d, onClose }: { d: TripData; onClose: () => void
   const strip = (list: AlbumPhoto[]) => list.length > 0 && (
     <div className="story-strip" key={at}>
       {list.map((p, i) => (
-        <button key={p.id} onClick={() => open(list, i)} aria-label={`Agrandir la photo ${i + 1} sur ${list.length}`}>{p.url && <img src={p.url} alt="" loading="lazy" />}</button>
+        <button key={p.id} onClick={() => open(list, i)} aria-label={`Agrandir la photo ${i + 1} sur ${list.length}`}>{p.mini && <img src={p.mini} alt="" loading="lazy" />}</button>
       ))}
     </div>
   );

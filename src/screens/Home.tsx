@@ -1,33 +1,40 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { supabase, type Trip } from '../lib/supabase';
-import { daysUntil } from '../lib/logic';
+import { countdown, dateRange, homeTrips, totals } from '../lib/home';
 import { clearSnapshots, readSnapshot, useOffline, useRefresh, useToday, writeSnapshot } from '../lib/offline';
-import { authed, fetchTrip } from '../lib/tripdata';
+import { authed, fetchTrip, readTrip } from '../lib/tripdata';
+import { bookingGroups } from '../lib/booking';
+import { fetchCitySpots, type CitySpot } from '../lib/cities';
 import OfflineBar from './OfflineBar';
 import TripForm from './TripForm';
 import Settings from './Settings';
 import Search from './Search';
+import Sheet from './Sheet';
 import Icon from './Icon';
-import Cord from './Cord';
 import type { Tab } from './Trip';
 import type { Ctx } from '../App';
 
-const Globe = lazy(() => import('./Globe'));
+const Planet = lazy(() => import('./Planet'));
+const CityPage = lazy(() => import('./CityPage'));
 
 type HomeCopy = { trips: Trip[]; photoPts: { lat: number; lon: number }[] };
-
-const fmt = (d: string | null) => d ? new Date(d + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 
 export default function Home({ ctx, onTastes, onOpen }: { ctx: Ctx; onTastes: () => void; onOpen: (t: Trip, tab?: Tab, day?: string | null) => void }) {
   const { island, me, partner } = ctx;
   const [copy, setCopy] = useState(() => readSnapshot<HomeCopy>(me.id, 'voyages'));
   const { trips, photoPts } = copy?.data ?? { trips: [], photoPts: [] };
   const offline = useOffline();
-  useToday(); // le compte à rebours suit le jour du téléphone
+  const today = useToday(); // le compte à rebours suit le jour du téléphone
   const [searching, setSearching] = useState(false);
   const [settings, setSettings] = useState(false);
-  const [adding, setAdding] = useState<null | 'new' | 'past'>(null);
-  const [focus, setFocus] = useState<string | null>(() => trips.find((t) => t.status === 'upcoming')?.id ?? trips[0]?.id ?? null);
+  const [adding, setAdding] = useState<null | 'ask' | 'new' | 'past'>(null);
+
+  const [spots, setSpots] = useState<CitySpot[]>([]);
+  const [spot, setSpot] = useState<CitySpot | null>(null);
+  const [index, setIndex] = useState(0);
+  const [, setCopied] = useState(0); // les copies des voyages viennent d'être mises à jour
+  const cards = useRef<HTMLDivElement>(null);
+  const [floor, setFloor] = useState(0);
 
   const load = useCallback(async () => {
     if (!(await authed())) return;
@@ -41,10 +48,11 @@ export default function Home({ ctx, onTastes, onOpen }: { ctx: Ctx; onTastes: ()
       const { data: ph } = await supabase.from('photos').select('lat,lon').in('trip_id', list.map((t) => t.id)).not('lat', 'is', null).limit(500);
       if (ph) { pts = ph as { lat: number; lon: number }[]; keep(); }
     }
-    setFocus((f) => f ?? list.find((t) => t.status === 'upcoming')?.id ?? list[0]?.id ?? null);
     // Les voyages à venir sont enregistrés d'avance, même jamais ouverts sur ce téléphone.
     clearSnapshots((k) => !k.includes(':voyage:') || list.some((t) => k === `${me.id}:voyage:${t.id}`));
     for (const t of list) if (t.status === 'upcoming') await fetchTrip(me.id, t.id);
+    setCopied((n) => n + 1);
+    if (list.length) fetchCitySpots(list.map((t) => t.id)).then(setSpots, () => { /* les photos déjà affichées restent */ });
   }, [island.id, me.id]);
   useRefresh(load);
 
@@ -56,86 +64,83 @@ export default function Home({ ctx, onTastes, onOpen }: { ctx: Ctx; onTastes: ()
     return () => { supabase.removeChannel(ch); };
   }, [island.id, load]);
 
-  const upcoming = trips.filter((t) => t.status === 'upcoming');
-  const past = trips.filter((t) => t.status === 'past');
+  const { next, later, past } = homeTrips(trips, today);
+  const order = [...(next ? [next] : []), ...later, ...past];
+  const shown = order[index] ?? null;
+  const placed = useMemo(() => trips.filter((t) => t.lat != null && t.lon != null).map((t) => ({ id: t.id, name: t.title, lat: t.lat!, lon: t.lon!, color: t.color })), [trips]);
+  const openTrip = (id: string) => { const t = trips.find((x) => x.id === id); if (t) onOpen(t); };
 
-  const card = (t: Trip) => (
-    <button key={t.id} className="trip" onClick={() => onOpen(t)} style={{ border: 0, width: '100%', textAlign: 'left', background: t.status === 'past' ? 'var(--surface)' : 'var(--slab)', color: t.status === 'past' ? 'var(--ink)' : '#fff' }}>
-      <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span className="mono" style={{ color: t.status === 'past' ? 'var(--muted)' : '#B9B8B2' }}>{fmt(t.start_date)}{t.end_date ? ' → ' + fmt(t.end_date) : ''}</span>
-        <b>{t.title}</b>
-      </span>
-      <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600 }}>
-        <span className="dot" style={{ background: t.color }} />
-        {t.status === 'upcoming' && t.start_date ? (daysUntil(t.start_date) > 0 ? `Dans ${daysUntil(t.start_date)} j` : 'En cours') : 'Souvenir'}
-        <span aria-hidden="true">›</span>
-      </span>
+  // Le globe se cale au-dessus des cartes, quelle que soit la taille du téléphone.
+  useEffect(() => {
+    const el = cards.current; if (!el) return;
+    const measure = () => setFloor(el.getBoundingClientRect().top - el.closest('.home')!.getBoundingClientRect().top + 14);
+    measure(); const ro = new ResizeObserver(measure); ro.observe(el); ro.observe(document.documentElement);
+    return () => ro.disconnect();
+  }, [offline]);
+
+  const onScroll = () => {
+    const el = cards.current; if (!el) return;
+    const mid = el.scrollLeft + el.clientWidth / 2, gap = (c: Element) => Math.abs((c as HTMLElement).offsetLeft + (c as HTMLElement).offsetWidth / 2 - mid);
+    const list = Array.from(el.children); setIndex(list.indexOf(list.reduce((a, b) => (gap(b) < gap(a) ? b : a))));
+  };
+  const step = (n: number) => cards.current?.children[Math.max(0, Math.min(order.length, index + n))]?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+
+  /** La seule chose à savoir sur ce voyage, en bas de sa carte. */
+  const hint = (t: Trip): string => {
+    if (past.includes(t)) {
+      const mine = spots.filter((s) => s.tripId === t.id), ph = mine.reduce((n, s) => n + s.photos, 0), st = mine.reduce((n, s) => n + s.stamps, 0);
+      return [ph ? `${ph} photo${ph > 1 ? 's' : ''}` : '', st ? `${st} tampon${st > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ') || 'Revoir le voyage';
+    }
+    const acts = readTrip(me.id, t.id)?.data.acts ?? [];
+    const book = bookingGroups(acts).open.length, loose = acts.filter((a) => !a.day).length;
+    if (book) return `${book} chose${book > 1 ? 's' : ''} à réserver`;
+    return loose ? `${loose} lieu${loose > 1 ? 'x' : ''} à placer` : 'Ouvrir le voyage';
+  };
+  const card = (key: string, open: () => void, kicker: string, title: string, sub: string, foot: ReactNode, icon: 'next' | 'plus', disabled = false) => (
+    <button key={key} className="trip glass" disabled={disabled} onClick={open}>
+      <small>{kicker}</small><b>{title}</b><em>{sub}</em>
+      <span>{foot}<Icon name={icon} size={20} /></span>
     </button>
   );
 
   return (
-    <main className="screen home">
-      <Cord />
-      <OfflineBar at={copy?.at ?? null} />
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <p className="brand" style={{ fontSize: 14 }}><i aria-hidden="true" />TripIsland</p>
-            <button className="search-chip" disabled={offline} onClick={() => setSearching(true)} aria-label="Rechercher un lieu"><Icon name="search" size={16} /> Rechercher</button>
-          </div>
-          <h1 className="h1" style={{ marginTop: 8, fontSize: 34 }}>Vos voyages</h1>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <div role="img" aria-label="Vous deux" style={{ display: 'flex' }}>
-          <span className="avatar" style={{ width: 36, height: 36, fontSize: 14, boxShadow: '0 0 0 2px var(--bg)' }}>{(me.name ?? 'A')[0]}</span>
-          <span className="avatar" style={{ width: 36, height: 36, fontSize: 14, marginLeft: -10, background: 'var(--partner)', color: '#fff', boxShadow: '0 0 0 2px var(--bg)' }}>{(partner?.name ?? 'E')[0]}</span>
-        </div>
-        <button className="icon-btn" onClick={() => setSettings(true)} aria-label="Paramètres"><Icon name="gear" /></button>
-        </div>
+    <main className="home">
+      <Suspense fallback={null}>
+        <Planet trips={placed} spots={spots} focus={shown?.id ?? null} next={next?.id ?? null} floor={floor} paused={searching || settings || !!adding || !!spot} onTrip={openTrip} onSpot={setSpot} />
+      </Suspense>
+      <header className="home-top">
+        <h1 className="h1">Vos voyages</h1>
+        <button className="icon-btn glass" onClick={() => setSettings(true)} aria-label="Paramètres"><Icon name="gear" /></button>
       </header>
 
-      <div style={{ marginTop: 8 }}>
-        <Suspense fallback={<div className="globe" />}>
-          <Globe pins={trips.filter((t) => t.lat != null && t.lon != null).map((t) => ({ id: t.id, name: t.title, lat: t.lat!, lon: t.lon!, color: t.color }))} photos={photoPts} focus={focus}
-            onPick={(id) => { const t = trips.find((x) => x.id === id); if (t) onOpen(t); }} />
-        </Suspense>
-      </div>
-      <div className="days" role="group" aria-label="Voir sur le globe" style={{ marginTop: 4 }}>
-        {trips.map((t) => (
-          <button key={t.id} className="chip" aria-pressed={focus === t.id} style={{ flex: 'none', ['--c' as string]: 'var(--ink)' }} onClick={() => setFocus(t.id)}>
-            <span className="dot" style={{ background: t.color }} />{t.title}
-          </button>
-        ))}
-      </div>
-      <div className="row" style={{ marginTop: 12 }}>
-        {[['Pays', new Set(trips.map((t) => t.title)).size], ['Jours', trips.reduce((n, t) => n + (t.start_date && t.end_date ? Math.round((+new Date(t.end_date) - +new Date(t.start_date)) / 864e5) + 1 : 0), 0)], ['Photos', photoPts.length]].map(([k, v]) => (
-          <div key={k} className="card" style={{ flex: 1, flexDirection: 'column', alignItems: 'center', gap: 0, padding: '10px 6px' }}>
-            <b style={{ fontSize: 22, letterSpacing: '-.03em' }}>{v}</b><span className="mono" style={{ fontSize: 10 }}>{k}</span>
-          </div>
-        ))}
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 16 }}>
-        {upcoming.length > 0 && <p className="mono" style={{ margin: 0 }}>À venir</p>}
-        {upcoming.map(card)}
-        {past.length > 0 && <p className="mono" style={{ margin: '12px 0 0' }}>Souvenirs</p>}
-        {past.map(card)}
-        <div className="row">
-          <button className="btn ghost" style={{ borderStyle: 'dashed' }} disabled={offline} onClick={() => setAdding('new')}>+ Nouveau voyage</button>
-          <button className="btn ghost" style={{ borderStyle: 'dashed' }} disabled={offline} onClick={() => setAdding('past')}>+ Ancien voyage</button>
+      <div className="home-low">
+        <OfflineBar at={copy?.at ?? null} />
+        <div ref={cards} className="cards" role="group" aria-label="Voyages, à faire glisser" onScroll={onScroll}
+          onKeyDown={(e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); } }}>
+          {order.map((t) => past.includes(t)
+            ? card(t.id, () => onOpen(t), 'Souvenir', t.title, dateRange(t.start_date, t.end_date), hint(t), 'next')
+            : card(t.id, () => onOpen(t), t.title, countdown(t.start_date), dateRange(t.start_date, t.end_date), hint(t), 'next'))}
+          {copy && card('add', () => setAdding('ask'), order.length ? 'Et ensuite ?' : 'Premier voyage', 'Où partir ?', 'À venir ou déjà fait', 'Ajouter un voyage', 'plus', offline)}
+        </div>
+        <div className="dock">
+          <button className="find glass" disabled={offline} onClick={() => setSearching(true)}><Icon name="search" />Rechercher un lieu</button>
+          <button className="add" disabled={offline} onClick={() => setAdding('ask')} aria-label="Ajouter un voyage"><Icon name="plus" size={24} /></button>
         </div>
       </div>
 
-      <div className="spacer" style={{ paddingTop: 20 }}>
-        <div className="row">
-          <button className="btn ghost sm" disabled={offline} onClick={onTastes}>Nos goûts</button>
-          <button className="btn ghost sm" onClick={() => setSettings(true)}>Paramètres</button>
-        </div>
-        <p className="mono" style={{ textAlign: 'center', margin: '12px 0 0' }}>Version {__APP_VERSION__}</p>
-      </div>
       {searching && <Search islandId={island.id} onClose={() => setSearching(false)} onShow={(id, day) => { const t = trips.find((x) => x.id === id); if (t) onOpen(t, 'days', day); }} />}
-      {settings && <Settings userId={me.id} partnerName={partner?.name?.split(' ')[0] ?? 'ton binôme'} onClose={() => setSettings(false)} />}
-      {adding && <TripForm islandId={island.id} past={adding === 'past'} onClose={() => setAdding(null)} onCreated={(t) => { if (t.status === 'past') onOpen(t); }} />}
+      {settings && <Settings userId={me.id} partnerName={partner?.name?.split(' ')[0] ?? 'ton binôme'} onClose={() => setSettings(false)}
+        couple={{ initials: [(me.name ?? 'A')[0], (partner?.name ?? 'E')[0]], totals: trips.length ? totals(trips, photoPts.length) : '', onTastes }} />}
+      {spot && <Suspense fallback={null}><CityPage spot={spot} onClose={() => setSpot(null)} onOpenTrip={openTrip} /></Suspense>}
+      {adding === 'ask' && (
+        <Sheet title="Ajouter un voyage" onClose={() => setAdding(null)}>
+          <section className="whole in-sheet">
+            <button onClick={() => setAdding('new')}><Icon name="days" /><span>Voyage à venir</span><Icon name="next" size={16} /></button>
+            <button onClick={() => setAdding('past')}><Icon name="photo" /><span>Voyage déjà fait</span><Icon name="next" size={16} /></button>
+          </section>
+        </Sheet>
+      )}
+      {(adding === 'new' || adding === 'past') && <TripForm islandId={island.id} past={adding === 'past'} onClose={() => setAdding(null)} onCreated={(t) => { if (t.status === 'past') onOpen(t); }} />}
     </main>
   );
 }

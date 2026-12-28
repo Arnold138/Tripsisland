@@ -90,16 +90,6 @@ button { cursor: pointer; }
 .round.yes { width: 78px; height: 78px; border: 0; background: var(--bar); color: var(--accent); }
 
 /* Globe v0.4 — carte réelle, style cosy */
-.globe { width: 100%; height: 340px; border-radius: 28px; overflow: hidden; background: radial-gradient(circle at 50% 45%, var(--glow) 0%, var(--bg) 70%); }
-.globe .maplibregl-canvas { outline: none; }
-.globe .maplibregl-ctrl-attrib { font-size: 9px; background: var(--credit); }
-.gpin { border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; font-family: var(--sans); }
-.gpin span { order: -1; background: #fff; color: var(--black); font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 999px; box-shadow: 0 4px 14px rgba(60,40,20,.15); white-space: nowrap; }
-.gpin i { position: relative; width: 14px; height: 14px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px #fff, 0 3px 10px rgba(60,40,20,.25); }
-.gpin i::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--c); animation: gpulse 2.4s ease-out infinite; }
-@keyframes gpulse { from { transform: scale(1); opacity: .8; } to { transform: scale(3); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .gpin i::after { animation: none; } }
-.ghome { width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2.5px var(--black); }
 .liked { display: flex; gap: 10px; align-items: center; background: var(--surface); border-radius: 18px; padding: 12px 12px 12px 14px; }
 .liked b { display: block; font-size: 15px; }
 .liked .m { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
@@ -505,16 +495,6 @@ button { cursor: pointer; }
 :root[data-theme='dark'] .flaps i b { background: #3A3935; }
 :root[data-theme='dark'] .maplibregl-ctrl-attrib, :root[data-theme='dark'] .maplibregl-ctrl-attrib a { color: #C9C7BF; }
 :root[data-theme='dark'] .maplibregl-ctrl-attrib-button { filter: invert(1); }
-.home { position: relative; }
-.home > header { position: relative; }
-.cord { position: absolute; z-index: 4; top: 0; right: 47px; width: 44px; height: calc(env(safe-area-inset-top) + 152px); padding: 0; border: 0; background: none; pointer-events: none; }
-.cord span { position: absolute; left: 21px; top: 0; width: 2px; height: calc(100% - 34px + var(--pull)); background: var(--ink); }
-.cord i { position: absolute; left: 0; bottom: 0; width: 44px; height: 44px; display: grid; place-items: center; transform: translateY(var(--pull)); pointer-events: auto; touch-action: none; cursor: grab; }
-.cord i::after { content: ''; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); }
-.cord.back span { transition: height .5s cubic-bezier(.2,2.2,.4,.8); }
-.cord.back i { transition: transform .5s cubic-bezier(.2,2.2,.4,.8); }
-::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-@media (prefers-reduced-motion: reduce) { .cord.back span, .cord.back i { transition: none; } }
 :root[data-theme='dark'] .tabs button[aria-pressed='true'] { background: var(--chip); }
 .ticket-view { color: var(--ink); }
 :root[data-theme='dark'] .slot::before { background: #45433E; }
@@ -644,3 +624,82 @@ select.input { font-family: inherit; color: inherit; }
 .yes-row .state.no { color: var(--alert); }
 .yes-row .state.yes { color: var(--ok-text); }
 .yes-row .btn { flex: none; width: auto; padding: 0 16px; }
+
+/* v0.24 : accueil, globe de nuit et cartes en verre */
+.glass { background: #1D2222; border: 1px solid rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 16px 44px rgba(0,0,0,.45); }
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .glass { background: rgba(30,34,34,.56); -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); }
+  .tabbar { background: rgba(38,38,36,.76); -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 12px 30px rgba(0,0,0,.4); }
+}
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) { .glass, .tabbar { background: #1D2222; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+.home { position: fixed; inset: 0; max-width: 480px; margin: 0 auto; overflow: hidden; background: #070A0B; }
+.planet { position: absolute; inset: 0; padding-top: env(safe-area-inset-top); }
+.planet canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.pins { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.pin { position: absolute; left: 0; top: 0; min-width: 44px; padding: 14px 4px 9px; border: 0; background: none; transform-origin: 50% 100%; will-change: transform; visibility: hidden; pointer-events: auto; }
+.plane-btn { position: absolute; left: 0; top: 0; width: 76px; height: 76px; padding: 0; border: 0; border-radius: 50%; background: none; visibility: hidden; }
+.plane-btn b { display: none; position: absolute; left: 50%; top: 66px; transform: translateX(-50%); padding: 7px 14px; border-radius: 999px; background: #fff; color: var(--black); font-size: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
+.plane-btn.home-base b { display: block; }
+.pin b { position: relative; display: inline-block; padding: 4px 10px; border-radius: 999px; background: #fff; color: var(--black); font-size: 13px; white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
+.snap { width: 82px; padding-top: 0; }
+.snap::before { content: ''; position: absolute; left: 8px; top: 0; width: 66px; height: 70px; border-radius: 14px; background: #fff; opacity: .55; transform: rotate(7deg); }
+.snap .ph { position: relative; display: block; width: 74px; height: 74px; border: 3px solid #fff; border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 8px 22px rgba(0,0,0,.4); transform: rotate(-3deg); }
+.snap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .55s cubic-bezier(.3,.9,.3,1); }
+.snap img.next { transform: translateX(101%); }
+.snap img.gone { transform: translateX(-101%); }
+.snap b { margin-top: -10px; }
+.home::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: calc(env(safe-area-inset-top) + 110px); background: linear-gradient(#070A0B, transparent); opacity: .8; pointer-events: none; }
+.home-top { position: absolute; z-index: 2; left: 20px; right: 20px; top: calc(env(safe-area-inset-top) + 20px); display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+.home-top .h1 { margin: 0; font-size: 34px; }
+.home-top .icon-btn { width: 46px; height: 46px; border-radius: 50%; pointer-events: auto; border-width: 1px; }
+.home-low { position: absolute; z-index: 2; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 14px); }
+.home-low .offline-bar { margin: 0 20px; background: rgba(46,45,42,.92); }
+.cards { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 14px 26px 18px; scrollbar-width: none; }
+.cards::-webkit-scrollbar { display: none; }
+.cards .trip { flex: none; width: calc(100% - 24px); min-height: 190px; scroll-snap-align: center; border-radius: 30px; padding: 20px 20px 8px; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 6px; text-align: left; color: var(--ink); }
+.cards small { font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
+.cards b { font-size: min(40px, 10vw); line-height: 1; font-weight: 700; letter-spacing: -.05em; padding-bottom: 2px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.cards em { font-style: normal; font-size: 15px; color: var(--muted2); margin-bottom: auto; }
+.cards span { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin-top: 10px; border-top: 1px solid rgba(255,255,255,.12); font-size: 16px; font-weight: 600; }
+.cards .trip:disabled, .dock button:disabled, .whole button:disabled { opacity: .5; }
+.dock { display: flex; gap: 10px; padding: 0 16px; }
+.dock .find { flex: 1; height: 54px; border-radius: 27px; display: flex; align-items: center; gap: 10px; padding: 0 18px; font-size: 16px; font-weight: 600; color: var(--ink); }
+.dock .add { flex: none; width: 54px; height: 54px; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--black); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 10px 28px rgba(0,0,0,.4); }
+.whole.in-sheet { margin: 0; }
+.whole.in-sheet button { background: var(--bg); }
+.couple > div { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--surface); border-radius: 20px 20px 0 0; }
+.couple > div > span { display: flex; }
+.couple .avatar { font-style: normal; }
+.couple .partner { margin-left: -10px; background: var(--partner); color: #fff; box-shadow: 0 0 0 2px var(--surface); }
+.couple p { margin: 0; font-size: 15px; font-weight: 600; }
+.couple button:first-of-type:last-child { background: var(--surface); border-top: 1px solid var(--line); border-radius: 0 0 20px 20px; }
+@media (max-height: 640px) { .cards .trip { min-height: 156px; padding-top: 14px; } .cards b { font-size: 30px; } }
+@media (prefers-reduced-motion: reduce) { .snap img { transition: none; } }
+@media (max-width: 350px) { .home-top .h1 { font-size: 27px; } }
+
+/* v0.25 : photos en polaroïds et page d'une ville */
+.photos { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; }
+.polaroids { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 14px; padding: 8px 4px 10px; }
+.polaroid { min-width: 0; border: 0; border-radius: 4px; padding: 9px 9px 0; background: #fff; color: var(--black); box-shadow: 0 1px 2px rgba(60,40,20,.14), 0 8px 20px rgba(60,40,20,.14); transform: rotate(var(--tilt)); }
+.polaroid > span { display: block; position: relative; aspect-ratio: 1; overflow: hidden; background: #D9D2C5; }
+.polaroid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.polaroid > span::after { content: ''; position: absolute; inset: 0; background: #D9D2C5; opacity: 0; }
+.polaroid.blank > span::after { opacity: 1; }
+.polaroid.reveal > span::after { animation: reveal 2.2s ease-out var(--wait) both; }
+.polaroid small { display: block; padding: 9px 0 13px; font-size: 14px; font-weight: 600; letter-spacing: -.02em; text-align: center; }
+@keyframes reveal { from { opacity: 1; } 35% { opacity: .82; } to { opacity: 0; } }
+.photo-state p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--muted2); text-align: center; }
+.photo-state i { display: block; height: 6px; border-radius: 6px; background: var(--line); margin-bottom: 10px; overflow: hidden; }
+.photo-state i::after { content: ''; display: block; height: 100%; border-radius: 6px; background: var(--accent); transform-origin: left; transform: scaleX(var(--part)); transition: transform .3s; }
+.city-page { z-index: 26; }
+.viewer { position: fixed; inset: 0; z-index: 40; background: rgba(14,14,14,.96); color: #fff; display: flex; flex-direction: column; gap: 14px; padding: calc(env(safe-area-inset-top) + 10px) 0 calc(env(safe-area-inset-bottom) + 16px); }
+.viewer header { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 20px; }
+.viewer header .mono { color: #B9B8B2; }
+.viewer header button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255,255,255,.12); display: grid; place-items: center; }
+.viewer-strip { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.viewer-strip::-webkit-scrollbar { display: none; }
+.viewer-strip > div { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; min-height: 0; }
+.viewer-strip img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.viewer p { margin: 0; text-align: center; font-size: 15px; color: #D6D4CD; }
+.viewer .btn { width: auto; margin: 0 20px; }
+@media (prefers-reduced-motion: reduce) { .polaroid.reveal > span::after { animation: none; } .photo-state i::after { transition: none; } }

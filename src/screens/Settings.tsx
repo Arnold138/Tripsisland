@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useOffline } from '../lib/offline';
 import { disablePush, enablePush, pushKey, pushState, readPrefs, savePrefs, testPush, type PushPrefs, type PushState } from '../lib/push';
-import { setDark, useDark } from '../lib/theme';
 import Icon from './Icon';
 
 function Switch({ label, hint, on, disabled, onChange }: { label: string; hint: string; on: boolean; disabled: boolean; onChange: (v: boolean) => void }) {
@@ -12,10 +11,11 @@ function Switch({ label, hint, on, disabled, onChange }: { label: string; hint: 
   );
 }
 
-/** Paramètres : notifications de ce téléphone, et ce que chacun veut recevoir. */
-export default function Settings({ userId, partnerName, onClose }: { userId: string; partnerName: string; onClose: () => void }) {
+type Couple = { initials: string[]; totals: string; onTastes: () => void };
+
+/** Paramètres : vous deux, notifications de ce téléphone, et ce que chacun veut recevoir. */
+export default function Settings({ userId, partnerName, couple, onClose }: { userId: string; partnerName: string; couple?: Couple; onClose: () => void }) {
   const offline = useOffline();
-  const dark = useDark();
   const [state, setState] = useState<PushState | null>(null);
   const [prefs, setPrefs] = useState<PushPrefs | null>(null);
   const [ready, setReady] = useState(false);
@@ -56,10 +56,18 @@ export default function Settings({ userId, partnerName, onClose }: { userId: str
         <h1 className="h1" style={{ margin: 0, fontSize: 30 }}>Paramètres</h1>
       </header>
 
-      <p className="mono" style={{ margin: '12px 0 0' }}>Affichage</p>
-      <div className="switches">
-        <Switch label="Mode sombre" hint="Ou tire le cordon sur l’accueil" on={dark} disabled={false} onChange={(v) => setDark(v)} />
-      </div>
+      {couple && (
+        <>
+          <p className="mono" style={{ margin: '12px 0 0' }}>Vous deux</p>
+          <section className="whole in-sheet couple">
+            <div>
+              <span role="img" aria-label="Vous deux">{couple.initials.map((l, i) => <i key={i} className={'avatar sm' + (i ? ' partner' : '')}>{l}</i>)}</span>
+              <p>{couple.totals || 'Votre premier voyage vous attend'}</p>
+            </div>
+            <button disabled={offline} onClick={couple.onTastes}><Icon name="heart" /><span>Nos goûts</span><Icon name="next" size={16} /></button>
+          </section>
+        </>
+      )}
       <p className="mono" style={{ margin: '12px 0 0' }}>Notifications</p>
       {(state === 'on' || state === 'off') && (
         <div className="switches">
@@ -104,6 +112,7 @@ export default function Settings({ userId, partnerName, onClose }: { userId: str
           <p className="sub" style={{ margin: 0, fontSize: 14 }}>L’iPhone les range peut-être dans son résumé programmé. Ouvre Réglages, Notifications, Résumé programmé, puis retire TripIsland de la liste.</p>
         </div>
       )}
+      <p className="mono" style={{ textAlign: 'center', margin: '12px 0 0' }}>Version {__APP_VERSION__}</p>
     </div>
   );
 }
