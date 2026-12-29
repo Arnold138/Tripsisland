@@ -2,6 +2,15 @@
 
 Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux téléphones.
 
+## Nouveautés de la version 0.27 — Ici, on mange ça
+- **Le plat à manger là où vous êtes** : à l'ouverture, pendant le voyage, l'app regarde où est le téléphone et propose la spécialité du quartier, chez une maison connue pour ça. Loin d'une adresse, elle propose celle de la ville.
+- **« Pourquoi ici »** : le plat, la raison, les horaires et les autres spécialités de la ville. « On l'a goûté » l'ajoute au programme, avec son tampon, et passe au plat suivant.
+- **Votre match, tout près** : une idée à laquelle vous avez dit oui tous les deux, pas encore faite et à pied d'ici.
+- Rien n'est proposé un jour de fermeture ou trop tard pour arriver.
+- 16 adresses vérifiées une par une, de Tokyo à Kobe, dans `src/lib/food.ts`. Les horaires datent de décembre 2026.
+- La position reste sur le téléphone, et n'est lue que quand l'app est ouverte. Fonctionne sans réseau.
+- Aucun changement en base, aucun appel payant ajouté.
+
 ## Nouveautés de la version 0.26 — L'accueil : un globe de nuit et des cartes
 - **Un globe en grand** : 7 342 villes s'allument, les plus grandes scintillent. Un doigt le tourne, deux doigts l'agrandissent. Il est dessiné par l'app, donc visible sans réseau.
 - **Une carte par voyage**, à faire glisser : le compte à rebours et la seule chose à savoir (« 3 choses à réserver »). Le globe tourne vers le voyage affiché.

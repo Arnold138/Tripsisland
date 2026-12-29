@@ -703,3 +703,23 @@ select.input { font-family: inherit; color: inherit; }
 .viewer p { margin: 0; text-align: center; font-size: 15px; color: #D6D4CD; }
 .viewer .btn { width: auto; margin: 0 20px; }
 @media (prefers-reduced-motion: reduce) { .polaroid.reveal > span::after { animation: none; } .photo-state i::after { transition: none; } }
+
+/* ---------- Ici, on mange ça ---------- */
+.bite { background: var(--surface); border: 1.5px solid var(--accent); border-radius: 28px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.bite p { margin: 0; font-size: 15px; line-height: 1.4; }
+.bite h2 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.04em; line-height: 1.08; overflow-wrap: anywhere; }
+.bite .bite-k { font-size: 14px; font-weight: 600; color: var(--alert); }
+.bite .bite-w { margin-top: 6px; color: var(--muted); }
+.bite-top { display: flex; align-items: center; gap: 12px; }
+.bite-top > div { flex: 1; min-width: 0; }
+.bite-pic { flex: none; width: 92px; height: 92px; border-radius: 18px; background: var(--bg); display: grid; place-items: center; }
+.bite-big { background: var(--bg); border-radius: 22px; padding: 12px; display: grid; place-items: center; }
+.bite-facts { margin: 0; }
+.bite-facts div { padding: 10px 0; border-top: 1px solid var(--line); }
+.bite-facts div:first-child { border-top: 0; padding-top: 0; }
+.bite-facts dt { font-size: 13px; color: var(--muted); }
+.bite-facts dd { margin: 2px 0 0; font-size: 15px; line-height: 1.4; }
+.bite-more p { margin: 0 0 4px; font-size: 13px; color: var(--muted); }
+.bite-more button { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 8px 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); text-align: left; }
+.bite-more b { display: block; font-size: 15px; }
+.bite-more small { font-size: 13px; color: var(--muted); }
