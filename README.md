@@ -2,6 +2,13 @@
 
 Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux téléphones.
 
+## Nouveautés de la version 0.29 — Une carte postale
+- **Une de vos photos, votre mot, le tampon du lieu** : dans Maintenant, sous l'affiche, pendant et après le voyage.
+- **Le recto** : choisissez une photo, la ville s'écrit dessus. Si la photo dépasse, on la cadre en glissant.
+- **Le verso** : la carte se retourne. Le mot s'écrit à la main, plus petit s'il est long, avec le destinataire, un timbre fait de la photo et le tampon de l'activité faite à cet endroit (sinon, un tampon au nom de la ville).
+- **Envoyer** : le recto et le verso partent dans une seule image, par le partage du téléphone.
+- Tout est dessiné sur le téléphone : aucun changement en base, aucun appel payant. Les photos demandent du réseau.
+
 ## Nouveautés de la version 0.27 — Ici, on mange ça
 - **Le plat à manger là où vous êtes** : à l'ouverture, pendant le voyage, l'app regarde où est le téléphone et propose la spécialité du quartier, chez une maison connue pour ça. Loin d'une adresse, elle propose celle de la ville.
 - **« Pourquoi ici »** : le plat, la raison, les horaires et les autres spécialités de la ville. « On l'a goûté » l'ajoute au programme, avec son tampon, et passe au plat suivant.

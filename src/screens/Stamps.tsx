@@ -9,7 +9,7 @@ import type { TripData } from './Trip';
 if (typeof document !== 'undefined') document.documentElement.style.setProperty('--encre', `url(${encre})`); // grain de l'encre, partagé par tous les tampons
 
 // Motifs pleins, dessinés autour de (0, 0) dans un carré d'environ 56 × 46.
-const M: Record<Motif, string> = {
+export const M: Record<Motif, string> = {
   plane: 'M-4 -23h8l3 16 21 12v7L6 7 4 17l7 5v4L0 23l-11 3v-4l7-5L-6 7l-22 5V5L-7 -7z',
   train: 'M-15 -23h30a7 7 0 0 1 7 7v26a7 7 0 0 1-7 7h-30a7 7 0 0 1-7-7v-26a7 7 0 0 1 7-7zM-16 -15v13h32v-13zM-13 6a3.5 3.5 0 1 0 .01 0zM13 6a3.5 3.5 0 1 0 .01 0zM-16 20h7l-5 6h-8zM16 20h-7l5 6h8z',
   castle: 'M0 -26l12 9h-5v6h12l6 8h-6v9h9l5 8h-5v11H-28V14h-5l5-8h9v-9h-6l6-8h12v-6h-5zM-5 13v12H5V13z',
@@ -33,7 +33,7 @@ const scallop = (() => { // bord dentelé, comme un timbre
   const pt = (i: number, k = r) => { const t = (i / n) * 2 * Math.PI; return `${(Math.cos(t) * k).toFixed(1)} ${(Math.sin(t) * k).toFixed(1)}`; };
   return 'M' + pt(0) + Array.from({ length: n }, (_, i) => `Q${pt(i + 0.5, 79)} ${pt(i + 1)}`).join('') + 'z';
 })();
-const EDGE: Record<Shape, { d: string; inner: number }> = {
+export const EDGE: Record<Shape, { d: string; inner: number }> = {
   round: { d: 'M0 -74a74 74 0 1 0 .01 0z', inner: 0.87 },
   square: { d: 'M-54 -68h108a14 14 0 0 1 14 14v108a14 14 0 0 1-14 14h-108a14 14 0 0 1-14-14v-108a14 14 0 0 1 14-14z', inner: 0.88 },
   hexa: { d: 'M0 -77L67 -38.5v77L0 77-67 38.5v-77z', inner: 0.88 },

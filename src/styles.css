@@ -459,6 +459,21 @@ button { cursor: pointer; }
 .poster-screen { display: flex; flex-direction: column; gap: 12px; }
 .poster-screen .trip-head { position: static; }
 .poster-screen canvas { display: block; align-self: center; width: min(100%, max(200px, calc((100dvh - 190px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .5625))); height: auto; aspect-ratio: 9 / 16; border-radius: 28px; box-shadow: 0 10px 28px rgba(60,40,20,.14); }
+.card-screen { gap: 16px; }
+.card-screen .trip-head { position: static; }
+.postcard { flex: none; perspective: 1400px; margin: 4px 0; -webkit-user-select: none; user-select: none; }
+.postcard > div { position: relative; aspect-ratio: 10 / 7; transform-style: preserve-3d; transform: rotate(-1.5deg); transition: transform .7s cubic-bezier(.3,.7,.2,1); }
+.postcard.back > div { transform: rotate(1deg) rotateY(180deg); }
+.postcard canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 10px; -webkit-backface-visibility: hidden; backface-visibility: hidden; box-shadow: 0 18px 40px rgba(0,0,0,.45); transition: opacity .2s; }
+.postcard canvas + canvas { transform: rotateY(180deg); }
+.postcard.wait canvas { opacity: .45; }
+.card-hint { margin: 0; }
+.card-picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.card-picks button { border: 0; padding: 0; aspect-ratio: 1; border-radius: 14px; background: var(--surface); min-width: 0; }
+.card-picks img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 14px; }
+.card-picks button[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--accent); }
+.card-go { flex: none; position: sticky; bottom: 0; margin-top: auto; box-shadow: 0 0 0 8px var(--bg); }
+@media (prefers-reduced-motion: reduce) { .postcard > div, .postcard canvas { transition: none; } }
 .poster-inks { display: flex; }
 .poster-inks button { width: 40px; height: 44px; border: 0; background: none; padding: 0; display: grid; place-items: center; }
 .poster-inks i { width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--chip); }
