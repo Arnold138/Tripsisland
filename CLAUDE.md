@@ -36,6 +36,7 @@ App web installable (PWA) pour préparer et vivre un voyage à deux, synchronis�
 - **Réponse vide de la base** : sans session, RLS renvoie une liste vide sans erreur. Utiliser `authed()` avant de croire qu'il n'y a rien.
 - **Temps réel** : une nouvelle table doit être ajoutée à `supabase_realtime` et écoutée dans `Trip.tsx`. Les suppressions ne peuvent pas être filtrées par voyage.
 - **Dates** : « aujourd'hui » vient de `localDay()` ou `useToday()`, jamais de `toISOString()`, qui reste sur la veille au Japon jusqu'à 9 h. L'heure des photos passe par `src/lib/zone.ts`.
+- **Adresses à manger** : `src/lib/food.ts` contient des horaires relevés en décembre 2026, à recontrôler avant le départ. N'ajouter qu'une maison dont la réputation a une source.
 - **Photos** : passer par `src/lib/importer.ts` et `shrink()`, une photo ouverte à la fois. Un lien signé refait à chaque lecture fait retélécharger l'image : passer par `signPaths()`. Une photo a sa vignette (`miniPath`), à supprimer avec elle (`removeFiles`).
 - **iPhone** : icône d'accueil en PNG, pas en SVG. Toute notification reçue doit être affichée, sinon iOS retire l'abonnement (`public/push-sw.js`).
 

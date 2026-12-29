@@ -5,6 +5,7 @@ import Photos from '../Photos';
 import Expenses from '../Expenses';
 import StoryButton from '../StoryButton';
 import NowHero from '../NowHero';
+import Nearby from '../Nearby';
 import Board from '../Board';
 import { boardDate } from '../../lib/board';
 import { DayList } from './DaysTab';
@@ -58,6 +59,7 @@ export default function NowTab({ d }: { d: TripData }) {
       )}
 
       {during && !past && <NowHero d={d} today={today} />}
+      {during && !past && <Nearby d={d} today={today} />}
 
       {past && (
         <div className="hero">
