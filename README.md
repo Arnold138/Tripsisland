@@ -2,6 +2,13 @@
 
 Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux téléphones.
 
+## Nouveautés de la version 0.28 — Commander ici
+- **« Commander ici »**, dans la fiche du plat (« Pourquoi ici ») : combien, sur place ou à emporter, et ce que vous ne voulez pas.
+- **La phrase en japonais** s'affiche en grand, tournée vers le vendeur. En bas, de votre côté : comment la dire, et ce qu'elle veut dire. **« L'addition »** est juste à côté.
+- Chaque maison a son plat et ses réglages, dans `src/lib/order.ts`. Un choix qui n'a pas de sens n'apparaît pas : pas d'œufs noirs à l'unité, pas de monja à emporter.
+- Les phrases suivent des tournures courantes, mais n'ont pas encore été relues par une personne japonaise. Elles ne suffisent pas pour une allergie.
+- Fonctionne sans réseau. Aucun changement en base, aucun appel payant ajouté.
+
 ## Nouveautés de la version 0.27 — Ici, on mange ça
 - **Le plat à manger là où vous êtes** : à l'ouverture, pendant le voyage, l'app regarde où est le téléphone et propose la spécialité du quartier, chez une maison connue pour ça. Loin d'une adresse, elle propose celle de la ville.
 - **« Pourquoi ici »** : le plat, la raison, les horaires et les autres spécialités de la ville. « On l'a goûté » l'ajoute au programme, avec son tampon, et passe au plat suivant.
