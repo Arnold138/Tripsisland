@@ -2,6 +2,13 @@
 
 Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux téléphones.
 
+## Nouveautés de la version 0.30 — Le bon geste
+- **Une carte dans Maintenant, selon l'étape en cours** : au sanctuaire, au temple, au ryokan, au bain ou devant des kushikatsu, elle dit le geste à connaître ici. Ailleurs, rien ne s'affiche.
+- **« Voir les gestes »** : un geste par écran, dessiné et animé, quatre au plus.
+- Au ryokan, la carte reste toute la soirée, même si l'arrivée est cochée.
+- Le lieu est reconnu d'après le titre et l'étiquette de l'étape. Dans le doute, rien ne s'affiche : on ne frappe pas dans ses mains dans un temple.
+- Textes et règles dans `src/lib/gesture.ts`. Fonctionne sans réseau. Aucun changement en base, aucun appel payant ajouté.
+
 ## Nouveautés de la version 0.27 — Ici, on mange ça
 - **Le plat à manger là où vous êtes** : à l'ouverture, pendant le voyage, l'app regarde où est le téléphone et propose la spécialité du quartier, chez une maison connue pour ça. Loin d'une adresse, elle propose celle de la ville.
 - **« Pourquoi ici »** : le plat, la raison, les horaires et les autres spécialités de la ville. « On l'a goûté » l'ajoute au programme, avec son tampon, et passe au plat suivant.

@@ -1,6 +1,6 @@
 {
   "name": "tripisland",
-  "version": "0.27.0",
+  "version": "0.30.0",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
