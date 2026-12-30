@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { dirLink, fmtMin, type Leg } from '../lib/logic';
 import { hhmm, minutesNow } from '../lib/now';
-import { actOf, biteTitle, bites, wishes, type Bite } from '../lib/food';
+import { actOf, biteTitle, bites, wishes, type Bite, type Spot } from '../lib/food';
 import { useHere } from '../lib/here';
 import { useOffline } from '../lib/offline';
 import Dish from './Dish';
+import Order from './Order';
 import Sheet from './Sheet';
 import { useNow } from './NowHero';
 import { longDay, type TripData } from './Trip';
@@ -16,7 +17,12 @@ const services = (b: Bite) => b.spot.hours.map(([a, z]) => `${hhmm(a)} à ${hhmm
 const DAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 
 /** Pendant le voyage : le plat à manger ici et vos matchs tout près, d'après la position du téléphone. */
-export default function Nearby({ d, today }: { d: TripData; today: string }) {
+export default function Nearby(p: { d: TripData; today: string }) {
+  const [order, setOrder] = useState<Spot | null>(null); // à part des cartes : la commande reste ouverte même si la maison quitte la liste (bientôt fermée)
+  return <><Cards {...p} onOrder={setOrder} />{order && <Order spot={order} onClose={() => setOrder(null)} />}</>;
+}
+
+function Cards({ d, today, onOrder }: { d: TripData; today: string; onOrder: (s: Spot) => void }) {
   const { here, ask, busy, err, enable } = useHere();
   const offline = useOffline();
   const now = useNow();
@@ -96,7 +102,9 @@ export default function Nearby({ d, today }: { d: TripData; today: string }) {
             <div><dt>Pourquoi ici</dt><dd>{shown.spot.why}</dd></div>
             <div><dt>Bon à savoir</dt><dd>{shown.spot.hours.length ? `Ouvert de ${services(shown)}` : 'Horaires à vérifier'}{shown.spot.closed != null && `, fermé le ${DAYS[shown.spot.closed]}`}. {shown.spot.tip}</dd></div>
           </dl>
-          <a className="btn" href={dirLink(place(shown), null, shown.leg.mode)} target="_blank" rel="noopener">Y aller</a>
+          {shown.near && <button className="btn hot" onClick={() => { setOpen(null); onOrder(shown.spot); }}>Commander ici</button>}
+          <a className={shown.near ? 'btn ghost' : 'btn'} href={dirLink(place(shown), null, shown.leg.mode)} target="_blank" rel="noopener">Y aller</a>
+          {!shown.near && <button className="btn ghost" onClick={() => { setOpen(null); onOrder(shown.spot); }}>Commander ici</button>}
           <button className="btn ghost" disabled={saving || offline} onClick={() => taste(shown)}>On l’a goûté</button>
           {fail && <p className="err" role="alert">{fail}</p>}
           {list.length > 1 && (
