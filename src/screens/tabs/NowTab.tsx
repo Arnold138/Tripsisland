@@ -5,6 +5,7 @@ import Photos from '../Photos';
 import Expenses from '../Expenses';
 import StoryButton from '../StoryButton';
 import NowHero from '../NowHero';
+import GestureCard from '../GestureCard';
 import Nearby from '../Nearby';
 import Board from '../Board';
 import { boardDate } from '../../lib/board';
@@ -12,6 +13,7 @@ import { DayList } from './DaysTab';
 import { BookingBar } from '../Bookings';
 import { Stamp } from '../Stamps';
 import PosterButton from '../Poster';
+import PostcardButton from '../Postcard';
 import LineButton from '../Line';
 import { longDay, type TripData } from '../Trip';
 
@@ -59,6 +61,7 @@ export default function NowTab({ d }: { d: TripData }) {
       )}
 
       {during && !past && <NowHero d={d} today={today} />}
+      {during && !past && <GestureCard d={d} today={today} />}
       {during && !past && <Nearby d={d} today={today} />}
 
       {past && (
@@ -107,6 +110,8 @@ export default function NowTab({ d }: { d: TripData }) {
       {(past || during) && <StoryButton d={d} />}
 
       <PosterButton d={d} />
+
+      {(past || during) && <PostcardButton d={d} />}
 
       <button className="stamp-bar" onClick={d.openStamps}>
         <span className="stamp-pile" aria-hidden="true">{done.length ? done.slice(0, 3).map((a) => <Stamp key={a.id} a={a} />) : [0, 1].map((i) => <i key={i} className="stamp-ghost" />)}</span>

@@ -2,6 +2,20 @@
 
 Vos voyages à deux : un espace partagé, synchronisé en direct entre vos deux téléphones.
 
+## Nouveautés de la version 0.30 — Le bon geste
+- **Une carte dans Maintenant, selon l'étape en cours** : au sanctuaire, au temple, au ryokan, au bain ou devant des kushikatsu, elle dit le geste à connaître ici. Ailleurs, rien ne s'affiche.
+- **« Voir les gestes »** : un geste par écran, dessiné et animé, quatre au plus.
+- Au ryokan, la carte reste toute la soirée, même si l'arrivée est cochée.
+- Le lieu est reconnu d'après le titre et l'étiquette de l'étape. Dans le doute, rien ne s'affiche : on ne frappe pas dans ses mains dans un temple.
+- Textes et règles dans `src/lib/gesture.ts`. Fonctionne sans réseau. Aucun changement en base, aucun appel payant ajouté.
+
+## Nouveautés de la version 0.29 — Une carte postale
+- **Une de vos photos, votre mot, le tampon du lieu** : dans Maintenant, sous l'affiche, pendant et après le voyage.
+- **Le recto** : choisissez une photo, la ville s'écrit dessus. Si la photo dépasse, on la cadre en glissant.
+- **Le verso** : la carte se retourne. Le mot s'écrit à la main, plus petit s'il est long, avec le destinataire, un timbre fait de la photo et le tampon de l'activité faite à cet endroit (sinon, un tampon au nom de la ville).
+- **Envoyer** : le recto et le verso partent dans une seule image, par le partage du téléphone.
+- Tout est dessiné sur le téléphone : aucun changement en base, aucun appel payant. Les photos demandent du réseau.
+
 ## Nouveautés de la version 0.28 — Commander ici
 - **« Commander ici »**, dans la fiche du plat (« Pourquoi ici ») : combien, sur place ou à emporter, et ce que vous ne voulez pas.
 - **La phrase en japonais** s'affiche en grand, tournée vers le vendeur. En bas, de votre côté : comment la dire, et ce qu'elle veut dire. **« L'addition »** est juste à côté.

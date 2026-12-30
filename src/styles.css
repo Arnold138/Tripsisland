@@ -459,6 +459,21 @@ button { cursor: pointer; }
 .poster-screen { display: flex; flex-direction: column; gap: 12px; }
 .poster-screen .trip-head { position: static; }
 .poster-screen canvas { display: block; align-self: center; width: min(100%, max(200px, calc((100dvh - 190px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .5625))); height: auto; aspect-ratio: 9 / 16; border-radius: 28px; box-shadow: 0 10px 28px rgba(60,40,20,.14); }
+.card-screen { gap: 16px; }
+.card-screen .trip-head { position: static; }
+.postcard { flex: none; perspective: 1400px; margin: 4px 0; -webkit-user-select: none; user-select: none; }
+.postcard > div { position: relative; aspect-ratio: 10 / 7; transform-style: preserve-3d; transform: rotate(-1.5deg); transition: transform .7s cubic-bezier(.3,.7,.2,1); }
+.postcard.back > div { transform: rotate(1deg) rotateY(180deg); }
+.postcard canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 10px; -webkit-backface-visibility: hidden; backface-visibility: hidden; box-shadow: 0 18px 40px rgba(0,0,0,.45); transition: opacity .2s; }
+.postcard canvas + canvas { transform: rotateY(180deg); }
+.postcard.wait canvas { opacity: .45; }
+.card-hint { margin: 0; }
+.card-picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.card-picks button { border: 0; padding: 0; aspect-ratio: 1; border-radius: 14px; background: var(--surface); min-width: 0; }
+.card-picks img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 14px; }
+.card-picks button[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--accent); }
+.card-go { flex: none; position: sticky; bottom: 0; margin-top: auto; box-shadow: 0 0 0 8px var(--bg); }
+@media (prefers-reduced-motion: reduce) { .postcard > div, .postcard canvas { transition: none; } }
 .poster-inks { display: flex; }
 .poster-inks button { width: 40px; height: 44px; border: 0; background: none; padding: 0; display: grid; place-items: center; }
 .poster-inks i { width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--chip); }
@@ -723,6 +738,68 @@ select.input { font-family: inherit; color: inherit; }
 .bite-more button { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 8px 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); text-align: left; }
 .bite-more b { display: block; font-size: 15px; }
 .bite-more small { font-size: 13px; color: var(--muted); }
+
+/* ---------- Le bon geste ---------- */
+.gesture-mini svg { width: 76px; height: 76px; }
+.gesture { position: fixed; inset: 0; z-index: 40; max-width: 480px; margin: 0 auto; overflow-y: auto; background: var(--bg); color: var(--ink); display: flex; flex-direction: column; gap: 14px; padding: calc(env(safe-area-inset-top) + 18px) 20px calc(env(safe-area-inset-bottom) + 20px); outline: none; }
+.gesture-bars { flex: none; display: flex; gap: 6px; }
+.gesture-bars i { flex: 1; height: 4px; border-radius: 4px; background: var(--chip); }
+.gesture-bars i.on { background: var(--accent); }
+.gesture header { flex: none; display: flex; align-items: center; justify-content: space-between; }
+.gesture header p { margin: 0; font-size: 16px; color: var(--muted2); }
+.gesture header .icon-btn:disabled { visibility: hidden; }
+.gesture-pic { flex: 1 1 0; min-height: 160px; display: grid; place-items: center; }
+.gesture-pic svg { width: min(270px, 100%); height: 100%; max-height: 270px; }
+.gesture-say { flex: none; min-height: 150px; text-align: center; }
+.gesture-say h2 { margin: 0; font-size: 36px; font-weight: 700; letter-spacing: -.045em; line-height: 1.05; }
+.gesture-say p { margin: 10px auto 0; max-width: 310px; font-size: 17px; line-height: 1.4; color: var(--muted2); }
+.gesture .btn { flex: none; }
+/* Au repos, le dessin montre le geste ; .live le joue en boucle. */
+.g-bow { transform: rotate(-58deg); }
+.live .g-bow { animation: g-bow 3s ease-in-out infinite; }
+.live .g-bow.two { animation: g-bow2 4.4s ease-in-out infinite; }
+.live .g-tick { animation: g-tick 3s infinite; }
+.live .g-tick.first { animation: g-tick-a 4.4s infinite; }
+.live .g-tick.second { animation: g-tick-b 4.4s infinite; }
+.live .g-arm.up { animation: g-up 2.8s ease-in-out infinite; }
+.live .g-arm.down { animation: g-down 2.8s ease-in-out infinite; }
+.live .g-spark { animation: g-spark 2.8s infinite; }
+.live .g-coin { animation: g-coin 2.4s ease-in infinite; }
+.live .g-nod { animation: g-nod 3.4s ease-in-out infinite; }
+.live .g-shoe { animation: g-shoe 3s ease-in-out infinite; }
+.live .g-flap { animation: g-flap 3.2s ease-in-out infinite; }
+.live .g-rain { animation: g-rain .7s linear infinite; }
+.live .g-towel { animation: g-towel 3.2s ease-in-out infinite; }
+.live .g-wave { animation: g-wave 2.4s ease-in-out infinite; }
+.live .g-drop { animation: g-drop 2.8s ease-in infinite; }
+.live .g-rub { animation: g-rub 1.4s ease-in-out infinite; }
+.live .g-tilt { animation: g-tilt 3s ease-in-out infinite; }
+.live .g-pour { animation: g-pour 3s ease-in-out infinite; }
+.g-dip { transform: translateY(12px); }
+.live .g-dip { animation: g-dip 3s ease-in-out infinite; }
+.live .g-leaf { animation: g-leaf 3s ease-in-out infinite; }
+@keyframes g-bow { 0%, 15%, 80%, 100% { transform: rotate(0); } 38%, 58% { transform: rotate(-58deg); } }
+@keyframes g-bow2 { 0%, 8%, 38%, 44%, 76%, 100% { transform: rotate(0); } 20%, 27% { transform: rotate(-58deg); } 57%, 64% { transform: rotate(-58deg); } }
+@keyframes g-tick { 0%, 37% { opacity: .2; } 40%, 92% { opacity: 1; } 100% { opacity: .2; } }
+@keyframes g-tick-a { 0%, 19% { opacity: .2; } 22%, 92% { opacity: 1; } 100% { opacity: .2; } }
+@keyframes g-tick-b { 0%, 56% { opacity: .2; } 59%, 92% { opacity: 1; } 100% { opacity: .2; } }
+@keyframes g-up { 0%, 10%, 32%, 72%, 100% { transform: rotate(16deg); } 20%, 24%, 44%, 50% { transform: rotate(0); } }
+@keyframes g-down { 0%, 10%, 32%, 72%, 100% { transform: rotate(-16deg); } 20%, 24%, 44%, 50% { transform: rotate(0); } }
+@keyframes g-spark { 0%, 18%, 30%, 42%, 58%, 100% { opacity: 0; } 20%, 26%, 44%, 52% { opacity: 1; } }
+@keyframes g-coin { 0%, 12% { transform: translate(12px, -14px); opacity: 1; } 32% { transform: translate(4px, -26px); } 60% { transform: translate(0, 14px); opacity: 1; } 64%, 100% { transform: translate(0, 18px); opacity: 0; } }
+@keyframes g-nod { 0%, 20%, 90%, 100% { transform: rotate(0); } 45%, 70% { transform: rotate(-14deg); } }
+@keyframes g-shoe { 0%, 12% { transform: translate(44px, -24px); opacity: 0; } 22% { transform: translate(44px, -24px); opacity: 1; } 50%, 92% { transform: none; opacity: 1; } 100% { opacity: 0; } }
+@keyframes g-flap { 0%, 14% { transform: translateX(26px); opacity: 0; } 45%, 92% { transform: none; opacity: 1; } 100% { opacity: 0; } }
+@keyframes g-rain { from { transform: translateY(-5px); opacity: .3; } 50% { opacity: 1; } to { transform: translateY(8px); opacity: .3; } }
+@keyframes g-towel { 0%, 14% { transform: translateY(-20px); opacity: 0; } 42%, 92% { transform: none; opacity: 1; } 100% { opacity: 0; } }
+@keyframes g-wave { 50% { transform: translateX(5px); } }
+@keyframes g-drop { 0% { transform: translateY(-12px); opacity: 0; } 20% { transform: translateY(-6px); opacity: 1; } 60%, 92% { transform: translateY(18px); opacity: 1; } 100% { transform: translateY(18px); opacity: 0; } }
+@keyframes g-rub { 50% { transform: translateY(12px); } }
+@keyframes g-tilt { 0%, 12%, 90%, 100% { transform: rotate(40deg); } 32%, 72% { transform: rotate(0); } }
+@keyframes g-pour { 0%, 32%, 76%, 100% { opacity: 0; } 40%, 70% { opacity: 1; } }
+@keyframes g-dip { 0%, 15%, 80%, 100% { transform: translateY(-4px); } 38%, 58% { transform: translateY(24px); } }
+@keyframes g-leaf { 0%, 14%, 92%, 100% { transform: translate(14px, -6px); } 38%, 74% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gesture-art.live * { animation: none !important; } }
 
 /* ---------- Commander ici ---------- */
 .btn.hot { background: var(--accent); color: var(--black); }
