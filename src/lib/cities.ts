@@ -56,7 +56,7 @@ export function groupCities(trip: Pick<Trip, 'id' | 'title' | 'lat' | 'lon'>, ph
   return groups;
 }
 
-async function dayReader(trip: Trip) {
+export async function dayReader(trip: Trip) {
   const { localTime, zoneOf } = await import('./zone');
   return (p: Photo) => (p.taken_at ? localTime(p.taken_at, zoneOf(p, trip)).day : null);
 }

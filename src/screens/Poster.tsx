@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { drawPoster, H, INKS, posterData, posterFonts, W } from '../lib/poster';
+import { shareImage } from '../lib/share';
 import Icon from './Icon';
 import type { TripData } from './Trip';
 
@@ -34,20 +35,7 @@ function Poster({ d, onClose }: { d: TripData; onClose: () => void }) {
     return () => { live = false; };
   }, [data, look]);
 
-  const save = (f: File) => {
-    const url = URL.createObjectURL(f), a = document.createElement('a');
-    a.href = url; a.download = f.name; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    setMsg('Image enregistrée dans les téléchargements.');
-  };
-  const share = async () => {
-    if (!file) return;
-    setMsg(null);
-    if (!navigator.canShare?.({ files: [file] })) { save(file); return; }
-    try { await navigator.share({ files: [file] }); } catch (e) {
-      if ((e as Error).name !== 'AbortError') save(file); // fermé sans partager : rien à dire
-    }
-  };
+  const share = async () => { if (file) { setMsg(null); setMsg(await shareImage(file)); } };
 
   return (
     <div className="search-screen book-screen poster-screen" role="dialog" aria-modal="true" aria-label="Affiche du voyage">
